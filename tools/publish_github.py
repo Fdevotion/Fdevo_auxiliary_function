@@ -48,6 +48,7 @@ INCLUDE_FILES = (
     "gradlew.bat",
     "README.md",
     "LICENSE",
+    "COPYING",
     ".gitignore",
     "tools/make_icon.py",
     "tools/build_panorama.py",

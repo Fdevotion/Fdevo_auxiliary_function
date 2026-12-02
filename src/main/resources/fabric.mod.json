@@ -5,7 +5,7 @@
   "name": "Fdevo auxiliary function",
   "description": "ASA 风格的辅助功能集合：自动补种、关闭云层，并从「生存助手」移植了玩家彩色高亮、替换工具增强、槽位锁、指令中文提示、物品整理、NBT 自动补全、高亮流体源、落地保护、无缝彩色玻璃、自定义聊天提示、扫地机，以及与 Fdevo 地毯附加包联动的侦测器选区/区块加载范围（FCA 标签）。配置界面基于 MaLiLib，可从模组菜单、F+C 快捷键或其它 MaLiLib 模组界面右上角的切换器打开。",
   "authors": ["Fdevo"],
-  "license": "MIT",
+  "license": "LGPL-3.0-only",
   "icon": "assets/fdevo_aux/icon.png",
   "environment": "*",
   "entrypoints": {
