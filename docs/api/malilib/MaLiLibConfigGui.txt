@@ -1,0 +1,19 @@
+﻿Compiled from "MaLiLibConfigGui.java"
+public class fi.dy.masa.malilib.MaLiLibConfigGui extends fi.dy.masa.malilib.gui.GuiConfigsBase implements fi.dy.masa.malilib.gui.interfaces.IConfigGuiAllTab {
+  private static fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab tab;
+  public static com.google.common.collect.ImmutableList<fi.dy.masa.malilib.test.config.ConfigTestEnum> TEST_ENUM_LIST;
+  public fi.dy.masa.malilib.MaLiLibConfigGui();
+  public void initGui();
+  public void removed();
+  private int createButton(int, int, int, fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab);
+  protected int getConfigWidth();
+  public boolean useAllTab();
+  protected boolean useKeybindSearch();
+  public java.util.List<fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper> getAllConfigs();
+  public java.util.List<fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper> getConfigs();
+  protected fi.dy.masa.malilib.config.options.BooleanHotkeyGuiWrapper wrapConfig(fi.dy.masa.malilib.test.config.ConfigTestEnum);
+  static void access$000(fi.dy.masa.malilib.MaLiLibConfigGui);
+  static fi.dy.masa.malilib.gui.widgets.WidgetListBase access$100(fi.dy.masa.malilib.MaLiLibConfigGui);
+  static fi.dy.masa.malilib.gui.widgets.WidgetListBase access$200(fi.dy.masa.malilib.MaLiLibConfigGui);
+  static {};
+}

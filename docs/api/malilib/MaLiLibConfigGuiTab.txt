@@ -1,0 +1,18 @@
+﻿Compiled from "MaLiLibConfigGui.java"
+public final class fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab extends java.lang.Enum<fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab> {
+  public static final fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab ALL;
+  public static final fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab GENERIC;
+  public static final fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab DEBUG;
+  public static final fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab TEST_OPTIONS;
+  public static final fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab TEST_HOTKEYS;
+  public static final fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab TEST_ENUM;
+  public static final fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab EXPERIMENTAL;
+  private final java.lang.String translationKey;
+  private static final fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab[] $VALUES;
+  public static fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab[] values();
+  public static fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab valueOf(java.lang.String);
+  private fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab(java.lang.String);
+  public java.lang.String getDisplayName();
+  private static fi.dy.masa.malilib.MaLiLibConfigGui$ConfigGuiTab[] $values();
+  static {};
+}

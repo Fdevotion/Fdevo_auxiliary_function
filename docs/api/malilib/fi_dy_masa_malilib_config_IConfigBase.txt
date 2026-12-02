@@ -1,0 +1,22 @@
+﻿Compiled from "IConfigBase.java"
+public interface fi.dy.masa.malilib.config.IConfigBase {
+  public abstract fi.dy.masa.malilib.config.ConfigType getType();
+  public abstract java.lang.String getName();
+  public default java.lang.String getLowerName();
+  public default java.lang.String getCleanName();
+  public abstract java.lang.String getComment();
+  public default net.minecraft.network.chat.MutableComponent getCommentComponent();
+  public default java.lang.String getPrettyName();
+  public default java.lang.String getConfigGuiDisplayName();
+  public abstract java.lang.String getTranslatedName();
+  public abstract void setPrettyName(java.lang.String);
+  public abstract void setTranslatedName(java.lang.String);
+  public abstract void setComment(java.lang.String);
+  public abstract boolean isDirty();
+  public abstract void markDirty();
+  public abstract void markClean();
+  public abstract void checkIfClean();
+  public abstract void setValueFromJsonElement(com.google.gson.JsonElement);
+  public abstract com.google.gson.JsonElement getAsJsonElement();
+}
+

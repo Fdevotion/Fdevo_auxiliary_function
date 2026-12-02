@@ -1,0 +1,6 @@
+﻿Compiled from "IConfigManager.java"
+public interface fi.dy.masa.malilib.config.IConfigManager {
+  public abstract void registerConfigHandler(java.lang.String, fi.dy.masa.malilib.config.IConfigHandler);
+  public abstract void onConfigsChanged(java.lang.String);
+}
+

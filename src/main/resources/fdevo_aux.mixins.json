@@ -1,0 +1,28 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.fdevo.aux.fsa.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AbstractContainerMenuMixin",
+    "PlayerListMixin",
+    "PackCompatibilityMixin"
+  ],
+  "client": [
+    "MinecraftGlowMixin",
+    "EntityColorMixin",
+    "ContainerScreenLockMixin",
+    "CommandSuggestionsMixin",
+    "NbtacSuggestionToggleMixin",
+    "FastQuitMinecraftMixin",
+    "FastQuitSafetyMixin",
+    "FastQuitServerMixin",
+    "FastQuitLevelLockMixin",
+    "LevelLoadingScreenMixin",
+    "SplashOverlayMixin",
+    "GuiRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,42 @@
+﻿Compiled from "GuiContext.java"
+public class fi.dy.masa.malilib.render.GuiContext extends net.minecraft.client.gui.GuiGraphicsExtractor {
+  private net.minecraft.client.gui.GuiGraphicsExtractor guiGraphics;
+  public fi.dy.masa.malilib.render.GuiContext(net.minecraft.client.Minecraft, net.minecraft.client.renderer.state.gui.GuiRenderState, int, int);
+  public fi.dy.masa.malilib.render.GuiContext(net.minecraft.client.Minecraft, org.joml.Matrix3x2fStack, net.minecraft.client.renderer.state.gui.GuiRenderState, int, int);
+  public static fi.dy.masa.malilib.render.GuiContext fromGuiGraphics(net.minecraft.client.gui.GuiGraphicsExtractor);
+  public net.minecraft.client.gui.GuiGraphicsExtractor getGuiGraphics();
+  public net.minecraft.client.Minecraft mc();
+  public net.minecraft.client.gui.Font fontRenderer();
+  public org.apache.commons.lang3.tuple.Pair<com.mojang.renderpearl.api.textures.GpuTextureView, com.mojang.renderpearl.api.textures.GpuSampler> bindTexture(net.minecraft.resources.Identifier);
+  public java.util.List<net.minecraft.network.chat.Component> itemTooltips(net.minecraft.world.item.ItemStack);
+  public void elementUp();
+  public void addSimpleElement(net.minecraft.client.renderer.state.gui.GuiElementRenderState);
+  public void addSpecialElement(net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState);
+  public void addItemElement(net.minecraft.client.renderer.state.gui.GuiItemRenderState);
+  public void addTextElement(net.minecraft.client.renderer.state.gui.GuiTextRenderState);
+  public void addPreparedTextElement(net.minecraft.client.renderer.state.gui.GuiElementRenderState);
+  public void addSimpleElementToCurrentLayer(net.minecraft.client.renderer.state.gui.BlitRenderState);
+  public void pushScissor(net.minecraft.client.gui.navigation.ScreenRectangle);
+  public boolean containsScissor(int, int);
+  public net.minecraft.client.gui.navigation.ScreenRectangle peekLastScissor();
+  public void popScissor();
+  public net.minecraft.client.gui.render.TextureSetup setupTexture(org.apache.commons.lang3.tuple.Pair<com.mojang.renderpearl.api.textures.GpuTextureView, com.mojang.renderpearl.api.textures.GpuSampler>);
+  public net.minecraft.client.gui.render.TextureSetup setupTextureOrEmpty(net.minecraft.resources.Identifier);
+  public void drawString(net.minecraft.client.gui.Font, java.lang.String, int, int, int);
+  public void drawString(net.minecraft.client.gui.Font, java.lang.String, int, int, int, boolean);
+  public void drawString(net.minecraft.client.gui.Font, net.minecraft.util.FormattedCharSequence, int, int, int);
+  public void drawString(net.minecraft.client.gui.Font, net.minecraft.util.FormattedCharSequence, int, int, int, boolean);
+  public void drawString(net.minecraft.client.gui.Font, net.minecraft.network.chat.Component, int, int, int);
+  public void drawString(net.minecraft.client.gui.Font, net.minecraft.network.chat.Component, int, int, int, boolean);
+  public void drawCenteredString(net.minecraft.client.gui.Font, java.lang.String, int, int, int);
+  public void drawCenteredString(net.minecraft.client.gui.Font, net.minecraft.network.chat.Component, int, int, int);
+  public void drawCenteredString(net.minecraft.client.gui.Font, net.minecraft.util.FormattedCharSequence, int, int, int);
+  public void renderItem(net.minecraft.world.item.ItemStack, int, int);
+  public void renderItemDecorations(net.minecraft.client.gui.Font, net.minecraft.world.item.ItemStack, int, int);
+  public void renderTooltip(net.minecraft.client.gui.Font, net.minecraft.network.chat.Component, int, int);
+  public void renderTooltip(net.minecraft.client.gui.Font, net.minecraft.network.chat.Component, int, int, net.minecraft.resources.Identifier);
+  public void renderTooltip(net.minecraft.client.gui.Font, java.util.List<net.minecraft.network.chat.Component>, int, int);
+  public void renderTooltip(net.minecraft.client.gui.Font, java.util.List<net.minecraft.network.chat.Component>, int, int, net.minecraft.resources.Identifier);
+  public void renderTooltip(net.minecraft.client.gui.Font, java.util.List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>, int, int, net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner, net.minecraft.resources.Identifier);
+  public void renderTooltip(net.minecraft.client.gui.Font, java.util.List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>, int, int, net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner, net.minecraft.resources.Identifier, boolean);
+}

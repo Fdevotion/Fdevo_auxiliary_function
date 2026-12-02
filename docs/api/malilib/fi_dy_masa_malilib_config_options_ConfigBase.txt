@@ -1,0 +1,40 @@
+﻿Compiled from "ConfigBase.java"
+public abstract class fi.dy.masa.malilib.config.options.ConfigBase<T extends fi.dy.masa.malilib.config.IConfigBase> implements fi.dy.masa.malilib.config.IConfigBase, fi.dy.masa.malilib.config.IConfigResettable, fi.dy.masa.malilib.config.IConfigNotifiable<T> {
+  private final fi.dy.masa.malilib.config.ConfigType type;
+  private final java.lang.String name;
+  protected java.lang.String prettyName;
+  protected java.lang.String comment;
+  protected net.minecraft.network.chat.MutableComponent commentComponent;
+  protected java.lang.String translatedName;
+  private java.lang.String translationPrefix;
+  private fi.dy.masa.malilib.interfaces.IValueChangeCallback<T> callback;
+  protected boolean dirty;
+  public static final java.lang.String COMMENT_KEY;
+  public static final java.lang.String PRETTY_NAME_KEY;
+  public static final java.lang.String TRANSLATED_NAME_KEY;
+  protected static final boolean CONFIG_TYPE_DEBUG;
+  public fi.dy.masa.malilib.config.options.ConfigBase(fi.dy.masa.malilib.config.ConfigType, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigBase(fi.dy.masa.malilib.config.ConfigType, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigBase(fi.dy.masa.malilib.config.ConfigType, java.lang.String, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigBase(fi.dy.masa.malilib.config.ConfigType, java.lang.String, java.lang.String, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.ConfigType getType();
+  public java.lang.String getName();
+  public java.lang.String getPrettyName();
+  public java.lang.String getComment();
+  public net.minecraft.network.chat.MutableComponent getCommentComponent();
+  public T translatedName(java.lang.String);
+  public T apply(java.lang.String);
+  public java.lang.String getTranslatedName();
+  public void setPrettyName(java.lang.String);
+  public void setTranslatedName(java.lang.String);
+  public void setComment(java.lang.String);
+  public void setCommentComponent(net.minecraft.network.chat.MutableComponent);
+  public void setValueChangeCallback(fi.dy.masa.malilib.interfaces.IValueChangeCallback<T>);
+  public boolean isDirty();
+  public void markDirty();
+  public void markClean();
+  public void checkIfClean();
+  public void onValueChanged();
+  protected void printConfigElementDebug(fi.dy.masa.malilib.config.ConfigType, java.lang.String, java.lang.String, java.lang.String);
+  public java.lang.String toString();
+}

@@ -1,0 +1,13 @@
+﻿Compiled from "GuiConfigsBase.java"
+public class fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper {
+  private final fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper$Type type;
+  private final fi.dy.masa.malilib.config.IConfigBase config;
+  private final java.lang.String label;
+  public fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper(fi.dy.masa.malilib.config.IConfigBase);
+  public fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper(java.lang.String);
+  private fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper(fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper$Type, fi.dy.masa.malilib.config.IConfigBase, java.lang.String);
+  public fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper$Type getType();
+  public fi.dy.masa.malilib.config.IConfigBase getConfig();
+  public java.lang.String getLabel();
+  public static java.util.List<fi.dy.masa.malilib.gui.GuiConfigsBase$ConfigOptionWrapper> createFor(java.util.Collection<? extends fi.dy.masa.malilib.config.IConfigBase>);
+}

@@ -1,0 +1,27 @@
+﻿Compiled from "GuiListBase.java"
+public abstract class fi.dy.masa.malilib.gui.GuiListBase<TYPE, WIDGET extends fi.dy.masa.malilib.gui.widgets.WidgetListEntryBase<TYPE>, WIDGETLIST extends fi.dy.masa.malilib.gui.widgets.WidgetListBase<TYPE, WIDGET>> extends fi.dy.masa.malilib.gui.GuiBase {
+  private int listX;
+  private int listY;
+  private WIDGETLIST widget;
+  protected fi.dy.masa.malilib.gui.GuiListBase(int, int);
+  protected void setListPosition(int, int);
+  protected int getListX();
+  protected int getListY();
+  protected abstract WIDGETLIST createListWidget(int, int);
+  protected abstract int getBrowserWidth();
+  protected abstract int getBrowserHeight();
+  protected fi.dy.masa.malilib.gui.interfaces.ISelectionListener<TYPE> getSelectionListener();
+  protected WIDGETLIST getListWidget();
+  protected void reCreateListWidget();
+  public void initGui();
+  public void removed();
+  public boolean onMouseClicked(net.minecraft.client.input.MouseButtonEvent, boolean);
+  public boolean onMouseReleased(net.minecraft.client.input.MouseButtonEvent);
+  public boolean onMouseScrolled(double, double, double, double);
+  public boolean onKeyTyped(net.minecraft.client.input.KeyEvent);
+  public boolean onCharTyped(net.minecraft.client.input.CharacterEvent);
+  public void resize(int, int);
+  public void drawContents(fi.dy.masa.malilib.render.GuiContext, int, int, float);
+  protected void drawHoveredWidget(fi.dy.masa.malilib.render.GuiContext, int, int);
+}
+

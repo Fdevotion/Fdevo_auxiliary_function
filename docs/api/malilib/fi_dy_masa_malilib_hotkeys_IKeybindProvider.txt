@@ -1,0 +1,5 @@
+﻿Compiled from "IKeybindProvider.java"
+public interface fi.dy.masa.malilib.hotkeys.IKeybindProvider {
+  public abstract void addKeysToMap(fi.dy.masa.malilib.hotkeys.IKeybindManager);
+  public abstract void addHotkeys(fi.dy.masa.malilib.hotkeys.IKeybindManager);
+}

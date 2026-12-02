@@ -1,0 +1,35 @@
+# ---- Gradle / 构建 ----
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.gh/
+*.class
+*.log
+
+# ---- 开发运行目录（含存档、日志、探针） ----
+run/
+runs/
+
+# ---- 工坊产物与本地临时文件 ----
+.mcstudio/
+IDEA.md
+MODULE.md
+tools/*.png
+tools/load/
+tools/cozy-1024/
+tools/*.log
+tools/acl/
+
+# ---- 反编译参考（体积大、非本模组代码，不发布） ----
+docs/refs/
+docs/backup/
+
+# ---- 编辑器 / 系统 ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

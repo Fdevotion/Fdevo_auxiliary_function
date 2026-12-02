@@ -1,0 +1,10 @@
+﻿Compiled from "Registry.java"
+public class fi.dy.masa.malilib.registry.Registry {
+  public static final fi.dy.masa.malilib.interoperation.BlockPlacementPositionHandler BLOCK_PLACEMENT_POSITION_HANDLER;
+  public static final fi.dy.masa.malilib.gui.config.registry.ConfigScreenRegistry CONFIG_SCREEN;
+  public static final fi.dy.masa.malilib.util.i18n.i18nRegistry TRANSLATION_OVERRIDE_MANAGER;
+  public static final fi.dy.masa.malilib.util.data_syncer.EntityDataRegistry ENTITY_DATA_REGISTRY;
+  public fi.dy.masa.malilib.registry.Registry();
+  static {};
+}
+

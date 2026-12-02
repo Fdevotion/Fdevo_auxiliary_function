@@ -1,0 +1,4 @@
+﻿Compiled from "IButtonActionListener.java"
+public interface fi.dy.masa.malilib.gui.button.IButtonActionListener {
+  public abstract void actionPerformedWithButton(fi.dy.masa.malilib.gui.button.ButtonBase, int);
+}

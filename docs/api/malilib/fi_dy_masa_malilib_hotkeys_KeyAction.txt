@@ -1,0 +1,24 @@
+﻿Compiled from "KeyAction.java"
+public final class fi.dy.masa.malilib.hotkeys.KeyAction extends java.lang.Enum<fi.dy.masa.malilib.hotkeys.KeyAction> implements fi.dy.masa.malilib.config.IConfigOptionListEntry, net.minecraft.util.StringRepresentable {
+  public static final fi.dy.masa.malilib.hotkeys.KeyAction PRESS;
+  public static final fi.dy.masa.malilib.hotkeys.KeyAction RELEASE;
+  public static final fi.dy.masa.malilib.hotkeys.KeyAction BOTH;
+  public static final net.minecraft.util.StringRepresentable$EnumCodec<fi.dy.masa.malilib.hotkeys.KeyAction> CODEC;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, fi.dy.masa.malilib.hotkeys.KeyAction> PACKET_CODEC;
+  public static final com.google.common.collect.ImmutableList<fi.dy.masa.malilib.hotkeys.KeyAction> VALUES;
+  private final java.lang.String configString;
+  private final java.lang.String translationKey;
+  private static final fi.dy.masa.malilib.hotkeys.KeyAction[] $VALUES;
+  public static fi.dy.masa.malilib.hotkeys.KeyAction[] values();
+  public static fi.dy.masa.malilib.hotkeys.KeyAction valueOf(java.lang.String);
+  private fi.dy.masa.malilib.hotkeys.KeyAction(java.lang.String, java.lang.String);
+  public java.lang.String getSerializedName();
+  public java.lang.String getStringValue();
+  public java.lang.String getDisplayName();
+  public fi.dy.masa.malilib.config.IConfigOptionListEntry cycle(boolean);
+  public fi.dy.masa.malilib.hotkeys.KeyAction fromString(java.lang.String);
+  public static fi.dy.masa.malilib.hotkeys.KeyAction fromStringStatic(java.lang.String);
+  public fi.dy.masa.malilib.config.IConfigOptionListEntry fromString(java.lang.String);
+  private static fi.dy.masa.malilib.hotkeys.KeyAction[] $values();
+  static {};
+}

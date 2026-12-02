@@ -1,0 +1,24 @@
+﻿Compiled from "ConfigOptionList.java"
+public class fi.dy.masa.malilib.config.options.ConfigOptionList extends fi.dy.masa.malilib.config.options.ConfigBase<fi.dy.masa.malilib.config.options.ConfigOptionList> implements fi.dy.masa.malilib.config.IConfigOptionList, fi.dy.masa.malilib.config.IStringRepresentable {
+  private final fi.dy.masa.malilib.config.IConfigOptionListEntry defaultValue;
+  private fi.dy.masa.malilib.config.IConfigOptionListEntry value;
+  private fi.dy.masa.malilib.config.IConfigOptionListEntry lastValue;
+  public fi.dy.masa.malilib.config.options.ConfigOptionList(java.lang.String, fi.dy.masa.malilib.config.IConfigOptionListEntry);
+  public fi.dy.masa.malilib.config.options.ConfigOptionList(java.lang.String, fi.dy.masa.malilib.config.IConfigOptionListEntry, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigOptionList(java.lang.String, fi.dy.masa.malilib.config.IConfigOptionListEntry, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigOptionList(java.lang.String, fi.dy.masa.malilib.config.IConfigOptionListEntry, java.lang.String, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.IConfigOptionListEntry getOptionListValue();
+  public fi.dy.masa.malilib.config.IConfigOptionListEntry getDefaultOptionListValue();
+  public void setOptionListValue(fi.dy.masa.malilib.config.IConfigOptionListEntry);
+  public fi.dy.masa.malilib.config.IConfigOptionListEntry getLastOptionListValue();
+  public boolean isModified();
+  public boolean isModified(java.lang.String);
+  public void resetToDefault();
+  public java.lang.String getStringValue();
+  public java.lang.String getDefaultStringValue();
+  public void setValueFromString(java.lang.String);
+  public void updateLastOptionListValue();
+  public void setValueFromJsonElement(com.google.gson.JsonElement);
+  public com.google.gson.JsonElement getAsJsonElement();
+}
+

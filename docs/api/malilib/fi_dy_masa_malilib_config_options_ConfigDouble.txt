@@ -1,0 +1,52 @@
+﻿Compiled from "ConfigDouble.java"
+public class fi.dy.masa.malilib.config.options.ConfigDouble extends fi.dy.masa.malilib.config.options.ConfigBase<fi.dy.masa.malilib.config.options.ConfigDouble> implements fi.dy.masa.malilib.config.IConfigDouble {
+  public static final com.mojang.serialization.Codec<fi.dy.masa.malilib.config.options.ConfigDouble> CODEC;
+  private final double minValue;
+  private final double maxValue;
+  private final double defaultValue;
+  private double value;
+  private boolean useSlider;
+  private double lastValue;
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, java.lang.String, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, double, double);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, double, double, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, double, double, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, double, double, java.lang.String, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, double, double, boolean);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, double, double, boolean, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, double, double, boolean, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, double, double, double, boolean, java.lang.String, java.lang.String, java.lang.String);
+  private fi.dy.masa.malilib.config.options.ConfigDouble(java.lang.String, java.lang.Double, java.lang.Double, java.lang.Double, java.lang.Double, java.lang.Boolean, java.lang.String, java.lang.String, java.lang.String);
+  public boolean shouldUseSlider();
+  public void toggleUseSlider();
+  public double getDoubleValue();
+  public double getDefaultDoubleValue();
+  public void setDoubleValue(double);
+  public double getMinDoubleValue();
+  public double getMaxDoubleValue();
+  public double getLastDoubleValue();
+  protected double getClampedValue(double);
+  public boolean isModified();
+  public boolean isModified(java.lang.String);
+  public void resetToDefault();
+  public java.lang.String getStringValue();
+  public java.lang.String getDefaultStringValue();
+  public void setValueFromString(java.lang.String);
+  public void updateLastDoubleValue();
+  public void setValueFromJsonElement(com.google.gson.JsonElement);
+  public com.google.gson.JsonElement getAsJsonElement();
+  private static com.mojang.datafixers.kinds.App lambda$static$0(com.mojang.serialization.codecs.RecordCodecBuilder$Instance);
+  private static java.lang.String lambda$static$8(fi.dy.masa.malilib.config.options.ConfigDouble);
+  private static java.lang.String lambda$static$7(fi.dy.masa.malilib.config.options.ConfigDouble);
+  private static java.lang.String lambda$static$6(fi.dy.masa.malilib.config.options.ConfigDouble);
+  private static java.lang.Boolean lambda$static$5(fi.dy.masa.malilib.config.options.ConfigDouble);
+  private static java.lang.Double lambda$static$4(fi.dy.masa.malilib.config.options.ConfigDouble);
+  private static java.lang.Double lambda$static$3(fi.dy.masa.malilib.config.options.ConfigDouble);
+  private static java.lang.Double lambda$static$2(fi.dy.masa.malilib.config.options.ConfigDouble);
+  private static java.lang.Double lambda$static$1(fi.dy.masa.malilib.config.options.ConfigDouble);
+  static {};
+}
+

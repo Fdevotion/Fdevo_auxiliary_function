@@ -1,0 +1,20 @@
+﻿Compiled from "ButtonGeneric.java"
+public class fi.dy.masa.malilib.gui.button.ButtonGeneric extends fi.dy.masa.malilib.gui.button.ButtonBase {
+  protected final fi.dy.masa.malilib.gui.interfaces.IGuiIcon icon;
+  protected fi.dy.masa.malilib.gui.LeftRight alignment;
+  protected boolean textCentered;
+  protected boolean renderDefaultBackground;
+  public fi.dy.masa.malilib.gui.button.ButtonGeneric(int, int, int, boolean, java.lang.String, java.lang.Object...);
+  public fi.dy.masa.malilib.gui.button.ButtonGeneric(int, int, int, int, java.lang.String, java.lang.String...);
+  public fi.dy.masa.malilib.gui.button.ButtonGeneric(int, int, int, int, java.lang.String, fi.dy.masa.malilib.gui.interfaces.IGuiIcon, java.lang.String...);
+  public fi.dy.masa.malilib.gui.button.ButtonGeneric(int, int, fi.dy.masa.malilib.gui.interfaces.IGuiIcon, java.lang.String...);
+  public fi.dy.masa.malilib.gui.button.ButtonGeneric setActionListener(fi.dy.masa.malilib.gui.button.IButtonActionListener);
+  public fi.dy.masa.malilib.gui.button.ButtonGeneric setTextCentered(boolean);
+  public fi.dy.masa.malilib.gui.button.ButtonGeneric setIconAlignment(fi.dy.masa.malilib.gui.LeftRight);
+  public fi.dy.masa.malilib.gui.button.ButtonGeneric setRenderDefaultBackground(boolean);
+  public void render(fi.dy.masa.malilib.render.GuiContext, int, int, boolean);
+  private void drawBackground(fi.dy.masa.malilib.render.GuiContext);
+  private void drawIcon(fi.dy.masa.malilib.render.GuiContext);
+  private void drawText(fi.dy.masa.malilib.render.GuiContext);
+  public fi.dy.masa.malilib.gui.button.ButtonBase setActionListener(fi.dy.masa.malilib.gui.button.IButtonActionListener);
+}

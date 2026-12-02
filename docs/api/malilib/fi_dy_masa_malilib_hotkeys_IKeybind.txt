@@ -1,0 +1,26 @@
+﻿Compiled from "IKeybind.java"
+public interface fi.dy.masa.malilib.hotkeys.IKeybind extends fi.dy.masa.malilib.config.IConfigResettable,fi.dy.masa.malilib.config.IStringRepresentable {
+  public abstract boolean isValid();
+  public abstract boolean isDirty();
+  public abstract void markDirty();
+  public abstract void markClean();
+  public abstract boolean isPressed();
+  public abstract boolean isKeybindHeld();
+  public abstract boolean updateIsPressed();
+  public abstract fi.dy.masa.malilib.hotkeys.KeybindSettings getSettings();
+  public abstract void setSettings(fi.dy.masa.malilib.hotkeys.KeybindSettings);
+  public abstract void clearKeys();
+  public abstract void addKey(int);
+  public abstract void removeKey(int);
+  public abstract boolean matches(int);
+  public abstract boolean overlaps(fi.dy.masa.malilib.hotkeys.IKeybind);
+  public abstract void tick();
+  public abstract java.lang.String getKeysDisplayString();
+  public abstract java.util.List<java.lang.Integer> getKeys();
+  public abstract void setCallback(fi.dy.masa.malilib.hotkeys.IHotkeyCallback);
+  public abstract boolean areSettingsModified();
+  public abstract void resetSettingsToDefaults();
+  public default com.google.gson.JsonElement getAsJsonElement();
+  public default void setValueFromJsonElement(com.google.gson.JsonElement);
+}
+

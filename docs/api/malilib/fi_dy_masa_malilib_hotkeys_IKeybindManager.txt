@@ -1,0 +1,9 @@
+﻿Compiled from "IKeybindManager.java"
+public interface fi.dy.masa.malilib.hotkeys.IKeybindManager {
+  public abstract void registerKeybindProvider(fi.dy.masa.malilib.hotkeys.IKeybindProvider);
+  public abstract void unregisterKeybindProvider(fi.dy.masa.malilib.hotkeys.IKeybindProvider);
+  public abstract java.util.List<fi.dy.masa.malilib.hotkeys.KeybindCategory> getKeybindCategories();
+  public abstract void updateUsedKeys();
+  public abstract void addKeybindToMap(fi.dy.masa.malilib.hotkeys.IKeybind);
+  public abstract void addHotkeysForCategory(java.lang.String, java.lang.String, java.util.List<? extends fi.dy.masa.malilib.hotkeys.IHotkey>);
+}

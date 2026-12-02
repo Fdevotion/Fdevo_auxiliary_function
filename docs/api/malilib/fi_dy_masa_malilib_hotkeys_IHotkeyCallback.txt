@@ -1,0 +1,5 @@
+﻿Compiled from "IHotkeyCallback.java"
+public interface fi.dy.masa.malilib.hotkeys.IHotkeyCallback {
+  public abstract boolean onKeyAction(fi.dy.masa.malilib.hotkeys.KeyAction, fi.dy.masa.malilib.hotkeys.IKeybind);
+}
+

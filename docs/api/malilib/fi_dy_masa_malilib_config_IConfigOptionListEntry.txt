@@ -1,0 +1,9 @@
+﻿Compiled from "IConfigOptionListEntry.java"
+public interface fi.dy.masa.malilib.config.IConfigOptionListEntry {
+  public abstract java.lang.String getStringValue();
+  public abstract java.lang.String getDisplayName();
+  public default java.util.List<java.lang.String> getHoverText();
+  public abstract fi.dy.masa.malilib.config.IConfigOptionListEntry cycle(boolean);
+  public abstract fi.dy.masa.malilib.config.IConfigOptionListEntry fromString(java.lang.String);
+  public static fi.dy.masa.malilib.config.IConfigOptionListEntry empty();
+}

@@ -1,0 +1,52 @@
+﻿Compiled from "ConfigInteger.java"
+public class fi.dy.masa.malilib.config.options.ConfigInteger extends fi.dy.masa.malilib.config.options.ConfigBase<fi.dy.masa.malilib.config.options.ConfigInteger> implements fi.dy.masa.malilib.config.IConfigInteger {
+  public static final com.mojang.serialization.Codec<fi.dy.masa.malilib.config.options.ConfigInteger> CODEC;
+  protected final int minValue;
+  protected final int maxValue;
+  protected final int defaultValue;
+  protected int value;
+  private boolean useSlider;
+  private int lastValue;
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, java.lang.String, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, int, int);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, int, int, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, int, int, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, int, int, java.lang.String, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, int, int, boolean);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, int, int, boolean, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, int, int, boolean, java.lang.String, java.lang.String);
+  public fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, int, int, int, boolean, java.lang.String, java.lang.String, java.lang.String);
+  private fi.dy.masa.malilib.config.options.ConfigInteger(java.lang.String, java.lang.Integer, java.lang.Integer, java.lang.Integer, java.lang.Integer, java.lang.Boolean, java.lang.String, java.lang.String, java.lang.String);
+  public boolean shouldUseSlider();
+  public void toggleUseSlider();
+  public int getIntegerValue();
+  public int getDefaultIntegerValue();
+  public void setIntegerValue(int);
+  public int getMinIntegerValue();
+  public int getMaxIntegerValue();
+  public int getLastIntegerValue();
+  protected int getClampedValue(int);
+  public boolean isModified();
+  public boolean isModified(java.lang.String);
+  public void resetToDefault();
+  public java.lang.String getStringValue();
+  public java.lang.String getDefaultStringValue();
+  public void setValueFromString(java.lang.String);
+  public void updateLastIntegerValue();
+  public void setValueFromJsonElement(com.google.gson.JsonElement);
+  public com.google.gson.JsonElement getAsJsonElement();
+  private static com.mojang.datafixers.kinds.App lambda$static$0(com.mojang.serialization.codecs.RecordCodecBuilder$Instance);
+  private static java.lang.String lambda$static$8(fi.dy.masa.malilib.config.options.ConfigInteger);
+  private static java.lang.String lambda$static$7(fi.dy.masa.malilib.config.options.ConfigInteger);
+  private static java.lang.String lambda$static$6(fi.dy.masa.malilib.config.options.ConfigInteger);
+  private static java.lang.Boolean lambda$static$5(fi.dy.masa.malilib.config.options.ConfigInteger);
+  private static java.lang.Integer lambda$static$4(fi.dy.masa.malilib.config.options.ConfigInteger);
+  private static java.lang.Integer lambda$static$3(fi.dy.masa.malilib.config.options.ConfigInteger);
+  private static java.lang.Integer lambda$static$2(fi.dy.masa.malilib.config.options.ConfigInteger);
+  private static java.lang.Integer lambda$static$1(fi.dy.masa.malilib.config.options.ConfigInteger);
+  static {};
+}
+

@@ -1,0 +1,10 @@
+﻿Compiled from "IHotkey.java"
+public interface fi.dy.masa.malilib.hotkeys.IHotkey extends fi.dy.masa.malilib.config.IConfigValue {
+  public abstract fi.dy.masa.malilib.hotkeys.IKeybind getKeybind();
+  public default java.lang.String getStringValue();
+  public default java.lang.String getDefaultStringValue();
+  public default void setValueFromString(java.lang.String);
+  public default boolean isModified();
+  public default boolean isModified(java.lang.String);
+  public default void resetToDefault();
+}

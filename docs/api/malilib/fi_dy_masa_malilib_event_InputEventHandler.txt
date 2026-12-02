@@ -1,0 +1,46 @@
+﻿Compiled from "InputEventHandler.java"
+public class fi.dy.masa.malilib.event.InputEventHandler implements fi.dy.masa.malilib.hotkeys.IKeybindManager,fi.dy.masa.malilib.hotkeys.IInputManager {
+  private static final fi.dy.masa.malilib.event.InputEventHandler INSTANCE;
+  private final com.google.common.collect.Multimap<java.lang.Integer, fi.dy.masa.malilib.hotkeys.IKeybind> hotkeyMap;
+  private final java.util.List<fi.dy.masa.malilib.hotkeys.KeybindCategory> allKeybinds;
+  private final java.util.List<fi.dy.masa.malilib.hotkeys.IKeybindProvider> keybindProviders;
+  private final java.util.List<fi.dy.masa.malilib.hotkeys.IKeyboardInputHandler> keyboardHandlers;
+  private final java.util.List<fi.dy.masa.malilib.hotkeys.IMouseInputHandler> mouseHandlers;
+  private double mouseWheelDeltaSum;
+  private fi.dy.masa.malilib.util.input.KeyState lastKeyState;
+  private int lastAction;
+  private int lastScanCode;
+  private fi.dy.masa.malilib.util.position.Vec2d lastMousePos;
+  private fi.dy.masa.malilib.event.InputEventHandler();
+  public static fi.dy.masa.malilib.hotkeys.IKeybindManager getKeybindManager();
+  public static fi.dy.masa.malilib.hotkeys.IInputManager getInputManager();
+  public void registerKeybindProvider(fi.dy.masa.malilib.hotkeys.IKeybindProvider);
+  public void unregisterKeybindProvider(fi.dy.masa.malilib.hotkeys.IKeybindProvider);
+  public java.util.List<fi.dy.masa.malilib.hotkeys.KeybindCategory> getKeybindCategories();
+  public void updateUsedKeys();
+  public void addKeybindToMap(fi.dy.masa.malilib.hotkeys.IKeybind);
+  public void addHotkeysForCategory(java.lang.String, java.lang.String, java.util.List<? extends fi.dy.masa.malilib.hotkeys.IHotkey>);
+  public void registerKeyboardInputHandler(fi.dy.masa.malilib.hotkeys.IKeyboardInputHandler);
+  public void unregisterKeyboardInputHandler(fi.dy.masa.malilib.hotkeys.IKeyboardInputHandler);
+  public void registerMouseInputHandler(fi.dy.masa.malilib.hotkeys.IMouseInputHandler);
+  public void unregisterMouseInputHandler(fi.dy.masa.malilib.hotkeys.IMouseInputHandler);
+  public fi.dy.masa.malilib.util.input.KeyState getLastKeyState();
+  public int getLastScanCode();
+  public int getLastActionCode();
+  private void setLastMousePos(double, double);
+  public fi.dy.masa.malilib.util.position.Vec2d getLastMousePos();
+  public boolean onHandleEvent(org.lwjgl.sdl.SDL_Event);
+  public void onHandleKeymapChange();
+  public void onHandleDropStart();
+  public boolean onKeyInput(net.minecraft.client.input.KeyEvent, int, net.minecraft.client.Minecraft);
+  public boolean onGamepadButton(fi.dy.masa.malilib.input.gamepad.GamepadButtonEvent);
+  public boolean onGamepadAxisMotion(fi.dy.masa.malilib.input.gamepad.GamepadButtonEvent, short);
+  public boolean onMouseClick(net.minecraft.client.input.MouseButtonEvent, int);
+  private void printInputCancellationDebugMessage(java.lang.Object);
+  public boolean onMouseScroll(double, double, double, double);
+  public void onMouseMove(double, double);
+  public boolean onMouseDrop(double, double, java.util.List<java.lang.String>);
+  private boolean checkKeyBindsForChanges(int);
+  static {};
+}
+

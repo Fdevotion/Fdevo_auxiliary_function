@@ -1,0 +1,132 @@
+plugins {
+    // 26.x 线用原生 loom（无 remap 后缀），依赖一律走 implementation（非 1.x 时代的 mod 依赖配置）。
+    id 'net.fabricmc.fabric-loom' version "1.17.21"
+    id 'maven-publish'
+}
+
+group = "com.fdevo.aux"
+version = "0.1.1"
+
+// 产物文件名用模组全名（modId 保持小写 fdevo_aux，不能带空格）
+base {
+    archivesName = "Fdevo_auxiliary_function"
+}
+
+repositories {
+    // Mod Menu（可选集成）：只编译期可见，运行时不强依赖
+    maven {
+        name = "TerraformersMC"
+        url = "https://maven.terraformersmc.com/releases/"
+    }
+    // MaLiLib 走 Modrinth 的 maven 端点（masa.dy.fi 的 maven 目录已 404）
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
+}
+
+dependencies {
+    // [mc:dependencies]
+    minecraft "com.mojang:minecraft:26.3"
+    // 26.1 起 Minecraft 不再混淆，Mojang 官方类名直接可用，因此没有映射声明
+    // （26.x 无 yarn，loom 26.1+ 对未混淆版本默认即官方名；官方 26.2 / 26.3 分支示例都不写映射行）。
+    // 依赖配置用 implementation（1.x 时代是 mod 依赖配置，26.x 用普通 implementation）。
+    implementation "net.fabricmc:fabric-loader:0.19.5"
+    implementation "net.fabricmc.fabric-api:fabric-api:0.161.0+26.3"
+    // MaLiLib（硬依赖）：配置系统（ConfigManager/ConfigBoolean/ConfigHotkey…）与 GuiConfigsBase 界面骨架
+    implementation "maven.modrinth:malilib:0.30.2"
+    // 「从模组菜单打开配置界面」的桥：Mod Menu 不在时这行不影响运行（compileOnly）
+    compileOnly "com.terraformersmc:modmenu:21.0.1"
+    // 无缝彩色玻璃的模型实现（随「生存助手」一起移植过来，打散进本模组 jar）
+    implementation files('libs/seamlessglass-core-1.0.0.jar')
+    // NBT 自动补全（LGPL-3.0，来源见 libs/NBTac-LICENSE.txt）：编译期可见，运行期以内置 jar 形式加载
+    compileOnly files('libs/NBTac-FABRIC-26.3-2.1.jar')
+}
+
+processResources {
+    filesMatching('fabric.mod.json') {
+        expand "version": version
+    }
+    // NBTac 以内置 jar 打进 META-INF/jars（Fabric 加载器会自动认这个目录）
+    from('libs/NBTac-FABRIC-26.3-2.1.jar') {
+        into 'META-INF/jars'
+    }
+}
+
+// 无缝玻璃的模型类直接并入本模组 jar（不要 META-INF，避免和自身清单冲突）
+tasks.named('jar') {
+    from(zipTree('libs/seamlessglass-core-1.0.0.jar')) {
+        exclude 'META-INF/**'
+    }
+}
+
+// 真机验收用的 GameTest 依赖 compileOnly 的 Mod Menu，不进正式包（只在 -Pgametest 的开发环境里加载）
+tasks.named('jar') {
+    exclude 'com/fdevo/aux/gametest/**'
+}
+
+// 真机验收：`gradlew runClient -Pgametest` 会把客户端切换成 Fabric 客户端 GameTest 模式
+// （自动建测试世界、跑 FdevoClientGameTest、截图到 build/gametest-shots）。
+tasks.matching { it.name == 'runClient' }.configureEach {
+    if (project.hasProperty('gametest')) {
+        systemProperty 'fabric.client.gametest', ''
+        systemProperty 'fabric.client.gametest.modid', 'fdevo_aux'
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 交付：每次 build 完成后自动把 jar 投递到客户端 mods 目录（用户要求“改动自动更新”）。
+// 目录默认是美西螈启动器的 26.3 实例：D:/Games/mc/profiles/26.3-Fabric 0.20.1/mods，可用
+//   -PclientModsDir=<路径>    或    环境变量 FDEVO_CLIENT_MODS
+// 覆盖（换启动器/换整合包时改这里就行）。
+// 旧的同名 jar（包括改名前的 fdevo-aux-*.jar）会先被清掉，避免两份同时加载。
+// ---------------------------------------------------------------------------
+def clientModsDir = providers.gradleProperty('clientModsDir')
+        .orElse(providers.environmentVariable('FDEVO_CLIENT_MODS'))
+        .getOrElse('D:/Games/mc/profiles/26.3-Fabric 0.20.1/mods')
+
+// 需要被替换掉的旧产物前缀（改名前的 fdevo-aux-* 也算）
+def deployPrefixes = ['Fdevo_auxiliary_function-', 'fdevo-aux-']
+
+tasks.register('deployToClient') {
+    group = 'fdevo'
+    description = '把构建好的模组 jar 复制到客户端 mods 目录（同名旧 jar 会被替换）'
+    def jarTask = tasks.named('jar')
+    dependsOn jarTask
+    def target = file(clientModsDir)
+    doLast {
+        def jarFile = jarTask.get().archiveFile.get().asFile
+        target.mkdirs()
+        def removed = 0
+        target.listFiles()?.each { existing ->
+            if (existing.isFile() && deployPrefixes.any { existing.name.startsWith(it) }
+                    && existing.name.endsWith('.jar')) {
+                if (existing.delete()) {
+                    removed++
+                }
+            }
+        }
+        copy {
+            from jarFile
+            into target
+        }
+        logger.lifecycle("[fdevo] 已投递 {} -> {}（清理旧文件 {} 个）", jarFile.name, target, removed)
+    }
+}
+
+tasks.named('build') {
+    finalizedBy 'deployToClient'
+}
+
+
+// 目标 Java 版本用 toolchain 声明（不是 options.release + source/targetCompatibility）：
+// 环境 JDK 低于目标时（例如本机默认 Java 22、26.x 线目标 25），只有 toolchain 才会
+// 让 foojay 自动 provision 对应 JDK；否则 javac 会直接报「不支持发行版本 25」。
+// 实测：2026-09，Java 22 环境 + 目标 25，加 toolchain 后构建成功。
+java {
+    withSourcesJar()
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
