@@ -159,23 +159,6 @@ src/main/java/com/fdevo/aux/
   gametest/FdevoClientGameTest.java 真实客户端验收脚本
 libs/                        NBTac 与 seamlessglass（NBTac 会打进 jar 内）
 ```
-
-## 截图
-
-全部截图都来自真实客户端里的自动验收脚本（gametest/FdevoClientGameTest.java），不是手画的效果图。
-
-| 配置界面（全部标签） | 生存助手功能页 |
-|---|---|
-| ![全部标签](docs/screenshots/0000_01-tab-all.png) | ![功能标签](docs/screenshots/0003_03-tab-features.png) |
-
-| 启动画面：内置全景 | 启动画面：竖图「整张可见」 |
-|---|---|
-| ![内置全景](docs/screenshots/0026_10h-splash-panorama.png) | ![整张可见](docs/screenshots/0025_10g-splash-contain.png) |
-
-| 区块加载可视化（强/弱两种颜色） | 侦测器选区 |
-|---|---|
-| ![区块加载](docs/screenshots/0028_03e-chunk-strong-weak.png) | ![侦测器选区](docs/screenshots/0013_03c-box-observer-zone.png) |
-
 ## 构建
 
 需要 JDK 25：
