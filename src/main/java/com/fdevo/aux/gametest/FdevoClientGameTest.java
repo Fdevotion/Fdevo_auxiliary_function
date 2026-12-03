@@ -1108,7 +1108,7 @@ LOG.info("[fdevo_aux-test] 10d 当前界面 = {}", String.valueOf(info));
                         + com.fdevo.aux.config.FdevoConfig.get().splashPath;
             });
             LOG.info("[fdevo_aux-test] 内置视频：帧/尺寸/路径 = {}", videoInfo);
-            if (!videoInfo.startsWith("136|1280x720|builtin:video")) {
+            if (!videoInfo.startsWith("144|1920x1080|builtin:video")) {
                 throw new AssertionError("内置视频没有读出 30 帧 1024x576：" + videoInfo);
             }
             context.waitTicks(4);

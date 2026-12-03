@@ -16,12 +16,12 @@ import subprocess
 import sys
 
 START = 0.5          # 从第几秒开始截
-DURATION = 17.0      # 截多长：原片几乎全片（雪山→湖→灯塔→日落→秋林→沼泽→雨林），8fps 采样 136 帧，
-SAMPLE_FPS = 8       # 播放按 24fps 走完只要 5.7 秒 → 3 倍快放，加载界面里能看到好几段不同的景色
-PLAY_FPS = 24        # 加载界面里的播放帧率（写进 manifest，模组按它算该显示第几帧）
-WIDTH = 1280         # 输出宽度（加载窗口只有 854x480，720p 已够清晰，解码也快一倍）
-HEIGHT = 720
-QUALITY = "4"        # ffmpeg 的 jpg 质量（数字越小越清晰、体积越大；720p 取 4 也很清晰）
+DURATION = 12.0      # 截多长：雪山→湖/灯塔→日落，12fps 采样 144 帧，按 12fps 播完 = 12 秒
+SAMPLE_FPS = 12      # 抽帧采样率（原片 30fps，这种缓慢推镜 12fps 足够）
+PLAY_FPS = 12        # 加载界面播放帧率（写进 manifest，模组按它算第几帧）
+WIDTH = 1920         # 原片原生分辨率，不再降采样：1440p 屏上只放大 1.33 倍，比 720p 的 2 倍清楚得多
+HEIGHT = 1080
+QUALITY = "4"        # ffmpeg jpg 质量（数字越小越清晰、体积越大）
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "src", "main", "resources", "assets", "fdevo_aux", "splash", "video")

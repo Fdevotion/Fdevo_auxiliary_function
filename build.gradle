@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.fdevo.aux"
-version = "0.1.9"
+version = "0.2.1"
 
 // 产物文件名用模组全名（modId 保持小写 fdevo_aux，不能带空格）
 base {

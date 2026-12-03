@@ -42,7 +42,7 @@ public final class SplashCatalog {
     public static final String BUILTIN_VIDEO = "builtin:video";
 
     /** 内置视频这一项（512x288、10fps、60 帧 ≈ 6 秒）。 */
-    public static final SplashEntry VIDEO = new SplashEntry(BUILTIN_VIDEO, 1280, 720, 136, true);
+    public static final SplashEntry VIDEO = new SplashEntry(BUILTIN_VIDEO, 1920, 1080, 144, true);
 
     private static volatile List<SplashEntry> entries = List.of(SplashEntry.NONE);
 
