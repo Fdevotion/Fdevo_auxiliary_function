@@ -52,6 +52,8 @@ INCLUDE_FILES = (
     ".gitignore",
     "tools/make_icon.py",
     "tools/build_panorama.py",
+    "tools/extract_video.py",
+    "tools/capture_loading.py",
     "tools/publish_github.py",
 )
 # 即便命中前缀也排除

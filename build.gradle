@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.fdevo.aux"
-version = "0.1.8"
+version = "0.1.9"
 
 // 产物文件名用模组全名（modId 保持小写 fdevo_aux，不能带空格）
 base {
@@ -38,8 +38,6 @@ dependencies {
     implementation "maven.modrinth:malilib:0.30.2"
     // 「从模组菜单打开配置界面」的桥：Mod Menu 不在时这行不影响运行（compileOnly）
     compileOnly "com.terraformersmc:modmenu:21.0.1"
-    // 无缝彩色玻璃的模型实现（随「生存助手」一起移植过来，打散进本模组 jar）
-    implementation files('libs/seamlessglass-core-1.0.0.jar')
     // NBT 自动补全（LGPL-3.0，来源见 libs/NBTac-LICENSE.txt）：编译期可见，运行期以内置 jar 形式加载
     compileOnly files('libs/NBTac-FABRIC-26.3-2.1.jar')
 }
@@ -51,13 +49,6 @@ processResources {
     // NBTac 以内置 jar 打进 META-INF/jars（Fabric 加载器会自动认这个目录）
     from('libs/NBTac-FABRIC-26.3-2.1.jar') {
         into 'META-INF/jars'
-    }
-}
-
-// 无缝玻璃的模型类直接并入本模组 jar（不要 META-INF，避免和自身清单冲突）
-tasks.named('jar') {
-    from(zipTree('libs/seamlessglass-core-1.0.0.jar')) {
-        exclude 'META-INF/**'
     }
 }
 

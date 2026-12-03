@@ -13,7 +13,6 @@ import com.fdevo.aux.fsa.client.FsaClientNet;
 import com.fdevo.aux.fsa.client.MalilibInit;
 import com.fdevo.aux.fsa.client.ObserverZoneClient;
 import com.fdevo.aux.fsa.client.PlayerHighlight;
-import com.fdevo.aux.fsa.client.SeamlessGlassFx;
 import com.fdevo.aux.gui.FdevoConfigScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -47,7 +46,6 @@ public class FdevoAuxClient implements ClientModInitializer {
         FluidHighlight.init();
         ObserverZoneClient.init();
         ChunkViewClient.init();
-        SeamlessGlassFx.init();
         AutoLandingWater.init();
         CustomChatMessages.init();
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {

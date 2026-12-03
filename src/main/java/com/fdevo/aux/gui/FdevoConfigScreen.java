@@ -82,8 +82,7 @@ public class FdevoConfigScreen extends GuiConfigsBase {
             MaLiConfigs.SPLASH_FILE,
             MaLiConfigs.SPLASH_SCALE,
             MaLiConfigs.SPLASH_FPS,
-            FsaConfigs.NBT_AUTOCOMPLETE,
-            FsaConfigs.SEAMLESS_GLASS);
+            FsaConfigs.NBT_AUTOCOMPLETE);
 
     /** 配置：颜色、文案、启动画面的路径 / 官方图标开关等「值」类选项。 */
     public static final List<IConfigBase> CONFIG_TAB = List.of(

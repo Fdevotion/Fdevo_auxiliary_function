@@ -72,9 +72,6 @@ public final class FsaConfigs implements IConfigHandler {
     public static final ConfigBooleanHotkeyed AUTO_LANDING_WATER =
             new ConfigBooleanHotkeyed("autoLandingWater", false, "",
                     "落地保护：主世界/末地高处摔落时用水桶放水，落地后收回；地狱用末影珍珠传送到地面");
-    public static final ConfigBoolean SEAMLESS_GLASS =
-            new ConfigBoolean("seamlessGlass", false,
-                    "无缝彩色玻璃：去掉相邻玻璃之间的边框接缝，不同颜色的玻璃彼此过渡成渐变；切换后会自动重载资源包");
     public static final ConfigBooleanHotkeyed CUSTOM_CHAT_MESSAGES =
             new ConfigBooleanHotkeyed("customChatMessages", false, "",
                     "启用自定义加入/退出/死亡聊天提示");
@@ -110,7 +107,7 @@ public final class FsaConfigs implements IConfigHandler {
                     OBSERVER_ZONE_BOX, OBSERVER_ZONE_COLOR, CHUNK_VIEW, CHUNK_VIEW_COLOR);
     /** 优化页。 */
     public static final List<IConfigBase> OPTIMIZATIONS =
-            List.of(NBT_AUTOCOMPLETE, SEAMLESS_GLASS);
+            List.of(NBT_AUTOCOMPLETE);
     /** 通用快捷键页：带开关的按键。 */
     public static final List<IConfigBase> HOTKEYS =
             List.of(PLAYER_HIGHLIGHT, AUTO_TOOL_SWITCH, RAINBOW_HIGHLIGHT, SHOW_SLOT_LOCKS,
@@ -124,7 +121,7 @@ public final class FsaConfigs implements IConfigHandler {
                     HIGHLIGHT_FLUID_SOURCES, OBSERVER_ZONE_BOX, OBSERVER_ZONE_COLOR, OBSERVER_ZONE_WAND,
                     CHUNK_VIEW, CHUNK_VIEW_COLOR,
                     CUSTOM_CHAT_MESSAGES, JOIN_COLOR, JOIN_MESSAGE, QUIT_COLOR, QUIT_MESSAGE,
-                    DEATH_COLOR, KILL_COLOR, DEATH_MESSAGE, AUTO_LANDING_WATER, NBT_AUTOCOMPLETE, SEAMLESS_GLASS);
+                    DEATH_COLOR, KILL_COLOR, DEATH_MESSAGE, AUTO_LANDING_WATER, NBT_AUTOCOMPLETE);
 
     /** “全部”页显示的行（每个开关只出现一次，热键跟在开关同一行）。 */
     public static final List<IConfigBase> VISIBLE_ALL = ALL;
@@ -145,7 +142,6 @@ public final class FsaConfigs implements IConfigHandler {
         CHUNK_VIEW.setTranslatedName("显示区块加载范围");
         CHUNK_VIEW_COLOR.setTranslatedName("区块加载范围颜色");
         AUTO_LANDING_WATER.setTranslatedName("落地保护");
-        SEAMLESS_GLASS.setTranslatedName("无缝彩色玻璃");
         CUSTOM_CHAT_MESSAGES.setTranslatedName("自定义聊天提示");
         JOIN_COLOR.setTranslatedName("加入提示颜色");
         JOIN_MESSAGE.setTranslatedName("玩家加入提示");
@@ -166,7 +162,6 @@ public final class FsaConfigs implements IConfigHandler {
         });
         OBSERVER_ZONE_WAND.setValueChangeCallback(config ->
                 ObserverZoneClient.pushWand(config.getStringValue()));
-        SEAMLESS_GLASS.setValueChangeCallback(config -> SeamlessGlassFx.refresh());
     }
 
     private FsaConfigs() {
