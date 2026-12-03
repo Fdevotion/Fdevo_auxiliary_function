@@ -5,21 +5,21 @@ import com.fdevo.aux.fsa.Fsa;
 import fi.dy.masa.malilib.config.ConfigManager;
 import fi.dy.masa.malilib.config.options.ConfigBoolean;
 import fi.dy.masa.malilib.config.options.ConfigBooleanHotkeyed;
-import fi.dy.masa.malilib.config.options.ConfigHotkey;
 import fi.dy.masa.malilib.event.InitializationHandler;
 import fi.dy.masa.malilib.event.InputEventHandler;
-import fi.dy.masa.malilib.hotkeys.IHotkey;
 import fi.dy.masa.malilib.hotkeys.IKeybindManager;
 import fi.dy.masa.malilib.hotkeys.IKeybindProvider;
 import fi.dy.masa.malilib.hotkeys.KeyAction;
-import fi.dy.masa.malilib.hotkeys.KeybindSettings;
 import fi.dy.masa.malilib.interfaces.IInitializationHandler;
 import fi.dy.masa.malilib.util.InfoUtils;
+import fi.dy.masa.malilib.util.StringUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,22 +33,6 @@ import java.util.function.Consumer;
  */
 public final class MalilibInit implements IInitializationHandler {
     private static final MalilibInit INSTANCE = new MalilibInit();
-
-    /** 整理和锁定只在界面里触发。 */
-    private static final KeybindSettings SCREEN_PRESS = KeybindSettings.create(
-            KeybindSettings.Context.GUI, KeyAction.PRESS, false, true, false, false);
-    private static final KeybindSettings ANY_PRESS = KeybindSettings.create(
-            KeybindSettings.Context.ANY, KeyAction.PRESS, false, true, false, false);
-
-    /** 纯动作类热键（没有开关）。 */
-    public static final ConfigHotkey SORT_INVENTORY =
-            new ConfigHotkey("sortInventory", "", SCREEN_PRESS, "Sort the player's inventory");
-    public static final ConfigHotkey TOGGLE_LOCKED_SLOT =
-            new ConfigHotkey("toggleLockedSlot", "", SCREEN_PRESS,
-                    "Lock/unlock the hovered player inventory slot");
-    public static final ConfigHotkey TOGGLE_SORT_LOCK =
-            new ConfigHotkey("toggleSortLock", "", ANY_PRESS,
-                    "Toggle both inventory sorting and slot locking");
 
     private MalilibInit() {
     }
@@ -92,14 +76,11 @@ public final class MalilibInit implements IInitializationHandler {
                 action == KeyAction.PRESS && toggle("§a显示槽位锁§r", FsaConfigs.SHOW_SLOT_LOCKS, null));
         FsaConfigs.COMMAND_HINTS.getKeybind().setCallback((action, keybind) ->
                 action == KeyAction.PRESS && toggle("§a指令中文提示§r", FsaConfigs.COMMAND_HINTS, null));
+        // 「物品整理」「槽位锁定」这两行：是/否 管开关，后面的按键在背包/箱子界面里按下就执行动作
         FsaConfigs.ENABLE_SORTING.getKeybind().setCallback((action, keybind) ->
-                action == KeyAction.PRESS && toggle("§a启用物品整理§r", FsaConfigs.ENABLE_SORTING, null));
+                action == KeyAction.PRESS && performSort());
         FsaConfigs.ENABLE_LOCKING.getKeybind().setCallback((action, keybind) ->
-                action == KeyAction.PRESS && toggle("§a启用槽位锁定§r", FsaConfigs.ENABLE_LOCKING, on -> {
-                    if (!on) {
-                        LockMode.setActive(false);
-                    }
-                }));
+                action == KeyAction.PRESS && performLockToggle());
         FsaConfigs.NBT_AUTOCOMPLETE.getKeybind().setCallback((action, keybind) ->
                 action == KeyAction.PRESS && toggle("§aNBT 自动补全§r", FsaConfigs.NBT_AUTOCOMPLETE, null));
         FsaConfigs.HIGHLIGHT_FLUID_SOURCES.getKeybind().setCallback((action, keybind) ->
@@ -118,71 +99,17 @@ public final class MalilibInit implements IInitializationHandler {
         FsaConfigs.CHUNK_VIEW.getKeybind().setCallback((action, keybind) ->
                 action == KeyAction.PRESS && toggle("§a区块加载范围§r", FsaConfigs.CHUNK_VIEW, null));
 
-        SORT_INVENTORY.getKeybind().setCallback((action, keybind) -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (action == KeyAction.PRESS && FsaConfigs.ENABLE_SORTING.getBooleanValue()
-                    && mc.getConnection() != null && isInventoryOrChest(mc)) {
-                Fsa.LOGGER.info("FSA hotkey sort_inventory pressed");
-                FsaClientNet.sendSortInventory();
-                return true;
-            }
-            return false;
-        });
-
-        TOGGLE_LOCKED_SLOT.getKeybind().setCallback((action, keybind) -> {
-            if (action != KeyAction.PRESS) {
-                return false;
-            }
-            Minecraft mc = Minecraft.getInstance();
-            Fsa.LOGGER.info("FSA hotkey toggleLockedSlot pressed, screen={}",
-                    mc.gui == null || mc.gui.screen() == null ? "null" : mc.gui.screen().getClass().getName());
-            if (mc.player == null || mc.gui == null || !FsaConfigs.ENABLE_LOCKING.getBooleanValue()
-                    || !isInventoryOrChest(mc)) {
-                return false;
-            }
-            // 进入/退出锁定选择模式；点击槽位时才真正锁定
-            LockMode.toggle();
-            Fsa.LOGGER.info("FSA lock mode active={}", LockMode.isActive());
-            return true;
-        });
-
-        TOGGLE_SORT_LOCK.getKeybind().setCallback((action, keybind) -> {
-            if (action == KeyAction.PRESS) {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.player != null) {
-                    boolean on = !(FsaConfigs.ENABLE_SORTING.getBooleanValue()
-                            && FsaConfigs.ENABLE_LOCKING.getBooleanValue());
-                    FsaConfigs.ENABLE_SORTING.setBooleanValue(on);
-                    FsaConfigs.ENABLE_LOCKING.setBooleanValue(on);
-                    if (!on) {
-                        LockMode.setActive(false);
-                    }
-                    FsaConfigs.INSTANCE.save();
-                    InfoUtils.printBooleanConfigToggleMessage("§a物品整理与槽位锁定§r", on);
-                    return true;
-                }
-            }
-            return false;
-        });
-
         InputEventHandler.getKeybindManager().registerKeybindProvider(new IKeybindProvider() {
             @Override
             public void addKeysToMap(IKeybindManager manager) {
                 for (ConfigBooleanHotkeyed config : toggles()) {
                     manager.addKeybindToMap(config.getKeybind());
                 }
-                manager.addKeybindToMap(SORT_INVENTORY.getKeybind());
-                manager.addKeybindToMap(TOGGLE_LOCKED_SLOT.getKeybind());
-                manager.addKeybindToMap(TOGGLE_SORT_LOCK.getKeybind());
             }
 
             @Override
             public void addHotkeys(IKeybindManager manager) {
-                List<IHotkey> hotkeys = new ArrayList<>(toggles());
-                hotkeys.add(SORT_INVENTORY);
-                hotkeys.add(TOGGLE_LOCKED_SLOT);
-                hotkeys.add(TOGGLE_SORT_LOCK);
-                manager.addHotkeysForCategory("FSA", "fdevo_aux", hotkeys);
+                manager.addHotkeysForCategory("FSA", "fdevo_aux", new ArrayList<>(toggles()));
             }
         });
 
@@ -212,5 +139,82 @@ public final class MalilibInit implements IInitializationHandler {
         FsaConfigs.INSTANCE.save();
         InfoUtils.printBooleanConfigToggleMessage(label, on);
         return true;
+    }
+
+    // ------------------------------------------------------------------
+    // 「物品整理」「槽位锁定」的动作入口
+    // 配置页那一行：是/否 = 开关，后面的按键 = 在背包/箱子界面里按下就执行一次
+    // ------------------------------------------------------------------
+
+    /**
+     * 整理一次物品栏。返回 true 表示真的把请求发出去了。
+     *
+     * <p>只在玩家背包 / 箱子 / 创造背包界面里生效，并且要求「物品整理」开关是开的，
+     * 不满足就用动作栏说清楚原因，避免按了没反应。</p>
+     */
+    public static boolean performSort() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getConnection() == null) {
+            return false;
+        }
+        if (!FsaConfigs.ENABLE_SORTING.getBooleanValue()) {
+            hint("fdevo_aux.hint.sorting_off");
+            return false;
+        }
+        if (!isInventoryOrChest(mc)) {
+            hint("fdevo_aux.hint.need_container");
+            return false;
+        }
+        Fsa.LOGGER.info("FSA action sort_inventory (screen={})",
+                mc.gui.screen() == null ? "null" : mc.gui.screen().getClass().getSimpleName());
+        FsaClientNet.sendSortInventory();
+        return true;
+    }
+
+    /**
+     * 锁定/解锁槽位。鼠标指着自己物品栏的某个槽位时直接切换那个槽位，
+     * 没有指着槽位时退回「点选模式」——按一次进入，接着点击要锁的槽位。
+     */
+    public static boolean performLockToggle() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return false;
+        }
+        if (!FsaConfigs.ENABLE_LOCKING.getBooleanValue()) {
+            hint("fdevo_aux.hint.locking_off");
+            return false;
+        }
+        if (!isInventoryOrChest(mc)) {
+            hint("fdevo_aux.hint.need_container");
+            return false;
+        }
+        Slot hovered = ((ContainerScreenAccess) mc.gui.screen()).fsa$hoveredSlot();
+        if (hovered != null && hovered.container instanceof Inventory && hovered.getContainerSlot() < 36) {
+            toggleLockAt(hovered.getContainerSlot());
+            return true;
+        }
+        LockMode.toggle();
+        hint(LockMode.isActive() ? "fdevo_aux.hint.lock_mode_on" : "fdevo_aux.hint.lock_mode_off");
+        Fsa.LOGGER.info("FSA action lock mode active={}", LockMode.isActive());
+        return true;
+    }
+
+    /** 切换某个物品栏槽位的锁定状态：先改客户端，再通知服务端。 */
+    public static boolean toggleLockAt(int index) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return false;
+        }
+        boolean locked = !LockedSlotsClient.isLocked(index);
+        LockedSlotsClient.setLocked(index, locked);
+        FsaClientNet.sendLockSlot(index, locked);
+        InfoUtils.printActionbarMessage(StringUtils.translate(
+                locked ? "fdevo_aux.message.slot_locked" : "fdevo_aux.message.slot_unlocked", index));
+        Fsa.LOGGER.info("FSA action lock slot={} locked={}", index, locked);
+        return locked;
+    }
+
+    private static void hint(String key) {
+        InfoUtils.printActionbarMessage(StringUtils.translate(key));
     }
 }

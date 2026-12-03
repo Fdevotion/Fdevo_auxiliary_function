@@ -48,10 +48,10 @@ public final class FsaConfigs implements IConfigHandler {
                     "在指令补全列表里显示中文含义提示");
     public static final ConfigBooleanHotkeyed ENABLE_SORTING =
             new ConfigBooleanHotkeyed("enableSorting", false, "",
-                    "启用物品整理：整理热键和容器里的整理按钮");
+                    "物品整理：是/否 控制开关；后面的按键在背包或箱子界面里按下就整理一次");
     public static final ConfigBooleanHotkeyed ENABLE_LOCKING =
             new ConfigBooleanHotkeyed("enableLocking", false, "",
-                    "启用槽位锁定：锁定选择模式和点击拦截");
+                    "槽位锁定：是/否 控制开关；后面的按键在背包或箱子界面里按下，立即锁定/解锁鼠标指着的槽位");
     public static final ConfigBooleanHotkeyed NBT_AUTOCOMPLETE =
             new ConfigBooleanHotkeyed("nbtAutocomplete", false, "",
                     "NBT 自动补全：在指令的 NBT/物品组件输入中显示标签建议");
@@ -102,8 +102,6 @@ public final class FsaConfigs implements IConfigHandler {
                     HIGHLIGHT_FLUID_SOURCES, AUTO_LANDING_WATER, CUSTOM_CHAT_MESSAGES,
                     OBSERVER_ZONE_BOX, CHUNK_VIEW);
     /** 纯动作类热键（没有开关，只有按键）。 */
-    public static final List<IConfigBase> ACTIONS =
-            List.of(MalilibInit.SORT_INVENTORY, MalilibInit.TOGGLE_LOCKED_SLOT, MalilibInit.TOGGLE_SORT_LOCK);
     /** 数值/颜色等具体配置项。 */
     public static final List<IConfigBase> CONFIGS =
             List.of(HIGHLIGHT_COLOR, RAINBOW_HIGHLIGHT, JOIN_COLOR, JOIN_MESSAGE, QUIT_COLOR, QUIT_MESSAGE,
@@ -115,13 +113,12 @@ public final class FsaConfigs implements IConfigHandler {
     /** 优化页。 */
     public static final List<IConfigBase> OPTIMIZATIONS =
             List.of(NBT_AUTOCOMPLETE, SEAMLESS_GLASS);
-    /** 通用快捷键页：带按键的开关 + 纯动作热键。 */
+    /** 通用快捷键页：带开关的按键。 */
     public static final List<IConfigBase> HOTKEYS =
             List.of(PLAYER_HIGHLIGHT, AUTO_TOOL_SWITCH, RAINBOW_HIGHLIGHT, SHOW_SLOT_LOCKS,
                     COMMAND_HINTS, ENABLE_SORTING, ENABLE_LOCKING, NBT_AUTOCOMPLETE,
                     HIGHLIGHT_FLUID_SOURCES, AUTO_LANDING_WATER, CUSTOM_CHAT_MESSAGES,
-                    OBSERVER_ZONE_BOX, CHUNK_VIEW,
-                    MalilibInit.SORT_INVENTORY, MalilibInit.TOGGLE_LOCKED_SLOT, MalilibInit.TOGGLE_SORT_LOCK);
+                    OBSERVER_ZONE_BOX, CHUNK_VIEW);
 
     public static final List<IConfigBase> ALL =
             List.of(PLAYER_HIGHLIGHT, HIGHLIGHT_COLOR, AUTO_TOOL_SWITCH, RAINBOW_HIGHLIGHT,
@@ -129,9 +126,7 @@ public final class FsaConfigs implements IConfigHandler {
                     HIGHLIGHT_FLUID_SOURCES, OBSERVER_ZONE_BOX, OBSERVER_ZONE_COLOR, OBSERVER_ZONE_WAND,
                     CHUNK_VIEW, CHUNK_VIEW_COLOR,
                     CUSTOM_CHAT_MESSAGES, JOIN_COLOR, JOIN_MESSAGE, QUIT_COLOR, QUIT_MESSAGE,
-                    DEATH_COLOR, KILL_COLOR, DEATH_MESSAGE, AUTO_LANDING_WATER, NBT_AUTOCOMPLETE, SEAMLESS_GLASS,
-                    MalilibInit.SORT_INVENTORY, MalilibInit.TOGGLE_LOCKED_SLOT,
-                    MalilibInit.TOGGLE_SORT_LOCK);
+                    DEATH_COLOR, KILL_COLOR, DEATH_MESSAGE, AUTO_LANDING_WATER, NBT_AUTOCOMPLETE, SEAMLESS_GLASS);
 
     /** “全部”页显示的行（每个开关只出现一次，热键跟在开关同一行）。 */
     public static final List<IConfigBase> VISIBLE_ALL = ALL;
@@ -143,8 +138,8 @@ public final class FsaConfigs implements IConfigHandler {
         RAINBOW_HIGHLIGHT.setTranslatedName("彩色流动高亮");
         SHOW_SLOT_LOCKS.setTranslatedName("显示槽位锁");
         COMMAND_HINTS.setTranslatedName("指令中文提示");
-        ENABLE_SORTING.setTranslatedName("启用物品整理");
-        ENABLE_LOCKING.setTranslatedName("启用槽位锁定");
+        ENABLE_SORTING.setTranslatedName("物品整理");
+        ENABLE_LOCKING.setTranslatedName("槽位锁定");
         NBT_AUTOCOMPLETE.setTranslatedName("NBT 自动补全");
         HIGHLIGHT_FLUID_SOURCES.setTranslatedName("高亮流体源");
         OBSERVER_ZONE_BOX.setTranslatedName("显示侦测器选区");
@@ -162,9 +157,6 @@ public final class FsaConfigs implements IConfigHandler {
         KILL_COLOR.setTranslatedName("击杀提示颜色");
         QUIT_MESSAGE.setTranslatedName("玩家退出提示");
         DEATH_MESSAGE.setTranslatedName("玩家死亡提示");
-        MalilibInit.SORT_INVENTORY.setTranslatedName("整理物品栏");
-        MalilibInit.TOGGLE_LOCKED_SLOT.setTranslatedName("锁定/解锁槽位");
-        MalilibInit.TOGGLE_SORT_LOCK.setTranslatedName("切换物品整理与槽位锁定");
 
         PLAYER_HIGHLIGHT.setValueChangeCallback(config ->
                 PlayerHighlight.setEnabled(config.getBooleanValue()));
@@ -204,9 +196,6 @@ public final class FsaConfigs implements IConfigHandler {
         list.add(CUSTOM_CHAT_MESSAGES);
         list.add(OBSERVER_ZONE_BOX);
         list.add(CHUNK_VIEW);
-        list.add(MalilibInit.SORT_INVENTORY);
-        list.add(MalilibInit.TOGGLE_LOCKED_SLOT);
-        list.add(MalilibInit.TOGGLE_SORT_LOCK);
         return list;
     }
 

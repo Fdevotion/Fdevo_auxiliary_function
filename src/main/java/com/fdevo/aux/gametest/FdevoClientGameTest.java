@@ -227,14 +227,77 @@ public final class FdevoClientGameTest implements FabricClientGameTest {
                 throw new AssertionError("移植过来的配置没有写进 " + com.fdevo.aux.fsa.client.FsaConfigs.configFile());
             }
 
-            context.runOnClient(mc -> com.fdevo.aux.fsa.client.FsaClientNet.sendSortInventory());
-            context.waitTicks(20);
-            boolean stillConnected = context.computeOnClient(mc -> mc.getConnection() != null);
-            LOG.info("[fdevo_aux-test] 发出整理请求后仍然连着服务器 = {}", stillConnected);
-            if (!stillConnected) {
-                throw new AssertionError("物品整理请求把客户端踢下线了");
+            // 摆一组「分类和字母序都乱」的物品，确认整理后 9..14 = 方块(字母序) → 工具 → 食物 → 其他
+            world.getServer().runOnServer(server -> {
+                net.minecraft.server.level.ServerPlayer player = world.getConnection().getServerPlayer();
+                net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+                for (int i = 0; i < 36; i++) {
+                    inv.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+                }
+                inv.setItem(9, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 12));
+                inv.setItem(10, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 3));
+                inv.setItem(11, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 5));
+                inv.setItem(12, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+                inv.setItem(13, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 8));
+                inv.setItem(14, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 7));
+                player.inventoryMenu.broadcastChanges();
+            });
+            context.waitTicks(10);
+            // 整理只在背包/箱子界面里生效：打开背包，再走和热键完全一样的那条路径
+            context.runOnClient(mc -> {
+                com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_SORTING.setBooleanValue(true);
+                mc.setScreenAndShow(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            });
+            context.waitTicks(10);
+            boolean sortRequested = context.computeOnClient(mc -> com.fdevo.aux.fsa.client.MalilibInit.performSort());
+            LOG.info("[fdevo_aux-test] 背包界面里按整理 = {}", sortRequested);
+            if (!sortRequested) {
+                throw new AssertionError("在背包界面里按整理没有发出请求");
             }
-            shot(context, "01c-after-sort-request");
+            context.waitTicks(20);
+            String sortedOrder = context.computeOnClient(mc -> {
+                net.minecraft.world.entity.player.Inventory inv = mc.player.getInventory();
+                StringBuilder sb = new StringBuilder();
+                for (int i = 9; i <= 14; i++) {
+                    net.minecraft.world.item.ItemStack stack = inv.getItem(i);
+                    sb.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()))
+                            .append(' ');
+                }
+                return sb.toString().trim();
+            });
+            LOG.info("[fdevo_aux-test] 整理后 9..14 = {}", sortedOrder);
+            if (!"minecraft:dirt minecraft:stone minecraft:torch minecraft:diamond_sword minecraft:apple minecraft:stick"
+                    .equals(sortedOrder)) {
+                throw new AssertionError("整理结果不对：" + sortedOrder);
+            }
+            shot(context, "01c-after-sort");
+
+            // 槽位锁定：按热键切换 9 号格，服务端要真的记下来，再按一次要解开
+            boolean lockedNow = context.computeOnClient(mc -> com.fdevo.aux.fsa.client.MalilibInit.toggleLockAt(9));
+            context.waitTicks(20);
+            java.util.concurrent.atomic.AtomicBoolean serverLocked = new java.util.concurrent.atomic.AtomicBoolean();
+            world.getServer().runOnServer(server -> serverLocked.set(
+                    com.fdevo.aux.fsa.LockedSlots.isLocked(world.getConnection().getServerPlayer(), 9)));
+            LOG.info("[fdevo_aux-test] 锁定 9 号格：客户端返回 {}，服务端记录 {}", lockedNow, serverLocked.get());
+            if (!serverLocked.get()) {
+                throw new AssertionError("锁定 9 号格后服务端没有记录");
+            }
+            context.computeOnClient(mc -> com.fdevo.aux.fsa.client.MalilibInit.toggleLockAt(9));
+            context.waitTicks(20);
+            java.util.concurrent.atomic.AtomicBoolean serverUnlocked = new java.util.concurrent.atomic.AtomicBoolean();
+            world.getServer().runOnServer(server -> serverUnlocked.set(
+                    !com.fdevo.aux.fsa.LockedSlots.isLocked(world.getConnection().getServerPlayer(), 9)));
+            if (!serverUnlocked.get()) {
+                throw new AssertionError("再按一次没有解锁 9 号格");
+            }
+            LOG.info("[fdevo_aux-test] 再按一次已解锁 9 号格 = {}", serverUnlocked.get());
+            context.runOnClient(mc -> {
+                // 收回背包界面，把配置界面放回来：后面的用例默认它开着
+                mc.setScreenAndShow(new FdevoConfigScreen(null));
+                com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_SORTING.setBooleanValue(false);
+                com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_LOCKING.setBooleanValue(false);
+            });
+            context.waitTicks(10);
 
             // ---------- 1d. 扫地机名单：界面改 → 共享文件（附加包的扫地机读它） ----------
             context.runOnClient(mc -> {
@@ -1364,6 +1427,13 @@ LOG.info("[fdevo_aux-test] 10d 当前界面 = {}", String.valueOf(info));
     }
 
     private void clickTab(ClientGameTestContext context, FdevoConfigScreen.Tab tab) {
+        // 前面的用例可能把界面换掉了（比如整理那一段开了背包界面），这里先保证配置界面在
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof FdevoConfigScreen)) {
+                mc.setScreenAndShow(new FdevoConfigScreen(null));
+            }
+        });
+        context.waitTicks(4);
         double[] pos = context.computeOnClient(mc -> {
             FdevoConfigScreen.Rect rect = FdevoConfigScreen.tabRect(tab);
             if (rect == null) {

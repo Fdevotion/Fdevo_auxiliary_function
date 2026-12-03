@@ -7,6 +7,7 @@ import com.fdevo.aux.fsa.client.FsaConfigs;
 import com.fdevo.aux.fsa.client.LockMode;
 import com.fdevo.aux.fsa.client.LockedSlotsClient;
 import com.fdevo.aux.fsa.client.FsaClientNet;
+import com.fdevo.aux.fsa.client.MalilibInit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -97,9 +98,8 @@ public abstract class ContainerScreenLockMixin implements ContainerScreenAccess 
             if (target != null && mc.player != null && target.container == mc.player.getInventory()) {
                 int index = target.getContainerSlot();
                 if (index >= 0 && index < 36) {
-                    boolean locked = !LockedSlotsClient.isLocked(index);
-                    LockedSlotsClient.setLocked(index, locked);
-                    FsaClientNet.sendLockSlot(index, locked);
+                    // 和热键走同一套逻辑（客户端先改 + 通知服务端 + 动作栏提示）
+                    MalilibInit.toggleLockAt(index);
                 }
             }
             // 锁定选择模式下不再触发普通槽位点击
