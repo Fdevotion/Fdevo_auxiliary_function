@@ -108,7 +108,6 @@ public class FdevoConfigScreen extends GuiConfigsBase {
             FsaConfigs.RAINBOW_HIGHLIGHT,
             FsaConfigs.SHOW_SLOT_LOCKS,
             FsaConfigs.COMMAND_HINTS,
-            FsaConfigs.ENABLE_SORTING,
             FsaConfigs.ENABLE_LOCKING,
             FsaConfigs.HIGHLIGHT_FLUID_SOURCES,
             FsaConfigs.AUTO_LANDING_WATER,

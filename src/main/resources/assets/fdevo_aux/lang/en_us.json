@@ -75,11 +75,12 @@
   "fdevo_aux.splash.hover.cozy": "Built-in: the CozyUI snowy-mountain panorama (six cube-map faces shipped inside the mod, nothing to drop into a folder). The camera slowly circles the mountains while the game loads (one turn every 100 s).",
   "fdevo_aux.config.splash_fps": "Splash frame rate",
   "fdevo_aux.config.splash_fps.comment": "Frames per second when the path points to a folder (1-60).",
-  "fdevo_aux.hint.sorting_off": "Sorting is off: turn on \"Inventory Sorting\" in the config first",
   "fdevo_aux.hint.locking_off": "Slot locking is off: turn on \"Slot Locking\" in the config first",
   "fdevo_aux.hint.need_container": "Open your inventory or a chest first",
   "fdevo_aux.hint.lock_mode_on": "Pick mode: click the slot you want to lock/unlock",
   "fdevo_aux.hint.lock_mode_off": "Left slot-pick mode",
   "fdevo_aux.message.slot_locked": "Locked slot %s",
-  "fdevo_aux.message.slot_unlocked": "Unlocked slot %s"
+  "fdevo_aux.message.slot_unlocked": "Unlocked slot %s",
+  "fdevo_aux.splash.video": "Built-in Splash Video",
+  "fdevo_aux.splash.hover.video": "A clip pre-extracted into 60 jpg frames and bundled with the mod, looped at 10fps while loading"
 }

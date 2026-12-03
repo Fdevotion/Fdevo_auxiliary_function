@@ -44,11 +44,6 @@ public final class FsaServer {
         String op = msg.has("op") ? msg.get("op").getAsString() : "";
         switch (op) {
             case "request" -> sendSync(player, null);
-            case "sort_inventory" -> {
-                Fsa.LOGGER.info("FSA server sort_inventory from {}", player.getName().getString());
-                InventorySorter.sort(player);
-                sendSync(player, null);
-            }
             case "lock_slot" -> {
                 int slot = msg.has("slot") ? msg.get("slot").getAsInt() : -1;
                 boolean locked = msg.has("locked") && msg.get("locked").getAsBoolean();

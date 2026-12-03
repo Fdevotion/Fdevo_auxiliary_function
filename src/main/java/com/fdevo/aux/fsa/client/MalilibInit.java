@@ -16,6 +16,7 @@ import fi.dy.masa.malilib.util.StringUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -33,6 +34,9 @@ import java.util.function.Consumer;
  */
 public final class MalilibInit implements IInitializationHandler {
     private static final MalilibInit INSTANCE = new MalilibInit();
+
+    /** 界面按键兜底路径的防抖时间戳，避免与 malilib 的派发重复执行。 */
+    private static long lastScreenKeyNanos;
 
     private MalilibInit() {
     }
@@ -54,7 +58,6 @@ public final class MalilibInit implements IInitializationHandler {
         list.add(FsaConfigs.RAINBOW_HIGHLIGHT);
         list.add(FsaConfigs.SHOW_SLOT_LOCKS);
         list.add(FsaConfigs.COMMAND_HINTS);
-        list.add(FsaConfigs.ENABLE_SORTING);
         list.add(FsaConfigs.ENABLE_LOCKING);
         list.add(FsaConfigs.NBT_AUTOCOMPLETE);
         list.add(FsaConfigs.HIGHLIGHT_FLUID_SOURCES);
@@ -76,9 +79,7 @@ public final class MalilibInit implements IInitializationHandler {
                 action == KeyAction.PRESS && toggle("§a显示槽位锁§r", FsaConfigs.SHOW_SLOT_LOCKS, null));
         FsaConfigs.COMMAND_HINTS.getKeybind().setCallback((action, keybind) ->
                 action == KeyAction.PRESS && toggle("§a指令中文提示§r", FsaConfigs.COMMAND_HINTS, null));
-        // 「物品整理」「槽位锁定」这两行：是/否 管开关，后面的按键在背包/箱子界面里按下就执行动作
-        FsaConfigs.ENABLE_SORTING.getKeybind().setCallback((action, keybind) ->
-                action == KeyAction.PRESS && performSort());
+        // 「槽位锁定」这一行：是/否 管开关，后面的按键在背包/箱子界面里按下就切到「点选模式」
         FsaConfigs.ENABLE_LOCKING.getKeybind().setCallback((action, keybind) ->
                 action == KeyAction.PRESS && performLockToggle());
         FsaConfigs.NBT_AUTOCOMPLETE.getKeybind().setCallback((action, keybind) ->
@@ -142,41 +143,24 @@ public final class MalilibInit implements IInitializationHandler {
     }
 
     // ------------------------------------------------------------------
-    // 「物品整理」「槽位锁定」的动作入口
-    // 配置页那一行：是/否 = 开关，后面的按键 = 在背包/箱子界面里按下就执行一次
+    // 「槽位锁定」的动作入口
+    // 配置页那一行：是/否 = 开关，后面的按键 = 在背包/箱子界面里按下就切到「点选模式」
     // ------------------------------------------------------------------
 
     /**
-     * 整理一次物品栏。返回 true 表示真的把请求发出去了。
+     * 切换「点选模式」：按一次，界面里所有可锁定的槽位描红框，左键点哪格锁哪格；
+     * 再按一次退出。
      *
-     * <p>只在玩家背包 / 箱子 / 创造背包界面里生效，并且要求「物品整理」开关是开的，
+     * <p>只在玩家背包 / 箱子 / 创造背包界面里生效，并且要求「槽位锁定」开关是开的，
      * 不满足就用动作栏说清楚原因，避免按了没反应。</p>
-     */
-    public static boolean performSort() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.getConnection() == null) {
-            return false;
-        }
-        if (!FsaConfigs.ENABLE_SORTING.getBooleanValue()) {
-            hint("fdevo_aux.hint.sorting_off");
-            return false;
-        }
-        if (!isInventoryOrChest(mc)) {
-            hint("fdevo_aux.hint.need_container");
-            return false;
-        }
-        Fsa.LOGGER.info("FSA action sort_inventory (screen={})",
-                mc.gui.screen() == null ? "null" : mc.gui.screen().getClass().getSimpleName());
-        FsaClientNet.sendSortInventory();
-        return true;
-    }
-
-    /**
-     * 锁定/解锁槽位。鼠标指着自己物品栏的某个槽位时直接切换那个槽位，
-     * 没有指着槽位时退回「点选模式」——按一次进入，接着点击要锁的槽位。
      */
     public static boolean performLockToggle() {
         Minecraft mc = Minecraft.getInstance();
+        Fsa.LOGGER.info("FSA lock toggle probe: player={} enabled={} screen={} menu={}",
+                mc.player != null, FsaConfigs.ENABLE_LOCKING.getBooleanValue(),
+                mc.gui == null || mc.gui.screen() == null ? "null" : mc.gui.screen().getClass().getSimpleName(),
+                mc.gui == null || mc.gui.screen() == null || !(mc.gui.screen() instanceof AbstractContainerScreen<?> s)
+                        ? "null" : s.getMenu().getClass().getSimpleName());
         if (mc.player == null) {
             return false;
         }
@@ -187,11 +171,6 @@ public final class MalilibInit implements IInitializationHandler {
         if (!isInventoryOrChest(mc)) {
             hint("fdevo_aux.hint.need_container");
             return false;
-        }
-        Slot hovered = ((ContainerScreenAccess) mc.gui.screen()).fsa$hoveredSlot();
-        if (hovered != null && hovered.container instanceof Inventory && hovered.getContainerSlot() < 36) {
-            toggleLockAt(hovered.getContainerSlot());
-            return true;
         }
         LockMode.toggle();
         hint(LockMode.isActive() ? "fdevo_aux.hint.lock_mode_on" : "fdevo_aux.hint.lock_mode_off");
@@ -212,6 +191,37 @@ public final class MalilibInit implements IInitializationHandler {
                 locked ? "fdevo_aux.message.slot_locked" : "fdevo_aux.message.slot_unlocked", index));
         Fsa.LOGGER.info("FSA action lock slot={} locked={}", index, locked);
         return locked;
+    }
+
+    /**
+     * 容器界面里按下某个键时由 mixin 转过来：如果这个键正是「槽位锁定」绑的键，
+     * 就直接切换点选模式。
+     *
+     * <p>为什么还要这一层：malilib 的热键是在原始键盘事件里派发的，个别界面下会被提前吞掉，
+     * 表现为「绑了键却没反应」。这里按界面自己的按键事件再兜一次；malilib 已经处理过时
+     * 这里收不到这个键，所以不会重复执行（另外还有 150ms 的防抖）。</p>
+     */
+    public static boolean handleScreenKey(KeyEvent event) {
+        int key = event.key();
+        if (key <= 0) {
+            return false;
+        }
+        long now = System.nanoTime();
+        if (now - lastScreenKeyNanos < 150_000_000L) {
+            return false;
+        }
+        if (isBoundTo(FsaConfigs.ENABLE_LOCKING, key)) {
+            lastScreenKeyNanos = now;
+            Fsa.LOGGER.info("FSA screen key matched lock (key={}, screen={})", key,
+                    Minecraft.getInstance().gui.screen() == null
+                            ? "null" : Minecraft.getInstance().gui.screen().getClass().getSimpleName());
+            return performLockToggle();
+        }
+        return false;
+    }
+
+    private static boolean isBoundTo(ConfigBooleanHotkeyed config, int key) {
+        return config.getKeybind().getKeys().contains(key);
     }
 
     private static void hint(String key) {

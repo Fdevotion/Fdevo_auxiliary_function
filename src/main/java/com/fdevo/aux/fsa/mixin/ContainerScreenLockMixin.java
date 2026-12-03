@@ -6,12 +6,12 @@ import com.fdevo.aux.fsa.client.ContainerScreenAccess;
 import com.fdevo.aux.fsa.client.FsaConfigs;
 import com.fdevo.aux.fsa.client.LockMode;
 import com.fdevo.aux.fsa.client.LockedSlotsClient;
-import com.fdevo.aux.fsa.client.FsaClientNet;
 import com.fdevo.aux.fsa.client.MalilibInit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -24,7 +24,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 容器界面里给锁定的玩家物品栏槽位画标记，并暴露 hoveredSlot 给锁定热键使用。
+ * 容器界面里的两件事：
+ * <ol>
+ *   <li>给锁定的玩家物品栏槽位画标记，并把 hoveredSlot 暴露给锁定热键；</li>
+ *   <li>在这层再转发一次「绑定的快捷键」——malilib 的热键派发在个别界面里可能被吞掉，
+ *       这里直接看按下的是不是我们绑的键，保证按了就有反应。</li>
+ * </ol>
+ *
+ * <p>整理不再在界面上画按钮，只保留按键触发。</p>
  */
 @Mixin(AbstractContainerScreen.class)
 public abstract class ContainerScreenLockMixin implements ContainerScreenAccess {
@@ -42,17 +49,14 @@ public abstract class ContainerScreenLockMixin implements ContainerScreenAccess 
         return this.hoveredSlot;
     }
 
-    private int fsa$sortX() {
-        int x = this.leftPos + this.imageWidth + 4;
-        int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-        if (x + 24 > screenWidth - 2) {
-            x = this.leftPos + this.imageWidth - 26;
-        }
-        return Math.max(2, x);
+    @Override
+    public int fsa$guiLeft() {
+        return this.leftPos;
     }
 
-    private int fsa$sortY() {
-        return Math.max(2, this.topPos + 4);
+    @Override
+    public int fsa$guiTop() {
+        return this.topPos;
     }
 
     private boolean fsa$isSupportedScreen() {
@@ -73,22 +77,22 @@ public abstract class ContainerScreenLockMixin implements ContainerScreenAccess 
         return null;
     }
 
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void fsa$screenHotkey(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (!this.fsa$isSupportedScreen()) {
+            return;
+        }
+        if (MalilibInit.handleScreenKey(event)) {
+            cir.setReturnValue(true);
+        }
+    }
+
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void fsa$clickSort(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+    private void fsa$clickLock(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (!this.fsa$isSupportedScreen()) {
             return;
         }
         if (event.button() != 0 && event.button() != 1) {
-            return;
-        }
-        int x = this.fsa$sortX();
-        int y = this.fsa$sortY();
-        if (FsaConfigs.ENABLE_SORTING.getBooleanValue()
-                && event.x() >= x && event.x() < x + 24 && event.y() >= y && event.y() < y + 18) {
-            com.fdevo.aux.fsa.Fsa.LOGGER.info(
-                    "FSA container sort button clicked b={} at ({}, {})", event.button(), event.x(), event.y());
-            FsaClientNet.sendSortInventory();
-            cir.setReturnValue(true);
             return;
         }
 
@@ -101,9 +105,10 @@ public abstract class ContainerScreenLockMixin implements ContainerScreenAccess 
                     // 和热键走同一套逻辑（客户端先改 + 通知服务端 + 动作栏提示）
                     MalilibInit.toggleLockAt(index);
                 }
+                // 点到自己物品栏的槽位：这一下只用来锁定/解锁，不再搬物品
+                cir.setReturnValue(true);
             }
-            // 锁定选择模式下不再触发普通槽位点击
-            cir.setReturnValue(true);
+            // 点到别的槽位（箱子那半、合成格）就放行，保持界面原本的手感
             return;
         }
 
@@ -111,7 +116,7 @@ public abstract class ContainerScreenLockMixin implements ContainerScreenAccess 
         if (FsaConfigs.ENABLE_LOCKING.getBooleanValue() && mc.player != null && this.hoveredSlot != null
                 && this.hoveredSlot.container == mc.player.getInventory()
                 && LockedSlotsClient.isLocked(this.hoveredSlot.getContainerSlot())) {
-            com.fdevo.aux.fsa.Fsa.LOGGER.info(
+            Fsa.LOGGER.info(
                     "FSA client blocked locked slot click index={}", this.hoveredSlot.getContainerSlot());
             cir.setReturnValue(true);
         }
@@ -122,7 +127,6 @@ public abstract class ContainerScreenLockMixin implements ContainerScreenAccess 
         Minecraft mc = Minecraft.getInstance();
         if (!this.fsa$isSupportedScreen() || mc.player == null
                 || !FsaConfigs.ENABLE_LOCKING.getBooleanValue()
-                || !FsaConfigs.SHOW_SLOT_LOCKS.getBooleanValue()
                 || slot.container != mc.player.getInventory()) {
             return;
         }
@@ -132,33 +136,18 @@ public abstract class ContainerScreenLockMixin implements ContainerScreenAccess 
         int x = slot.x;
         int y = slot.y;
         if (LockMode.isActive()) {
-            // 选择模式：给所有可锁槽位画红色框
+            // 点选模式：给所有可锁槽位画红框（不受「显示槽位锁」影响，进模式就一定看得见）
             ctx.outline(x, y, 16, 16, 0xFFFF5555);
         }
         if (LockedSlotsClient.isLocked(index)) {
-            // 已锁定槽位覆盖半透明红色；物品会在该方法后续绘制到红色之上
+            // 已锁定的槽位：铺半透明红底。这一针打在 extractSlot 的 HEAD，
+            // 槽位底图已经画完、物品还没画，所以物品会盖在红色之上（这就是要的效果）。
             ctx.fill(x, y, x + 16, y + 16, 0x88FF5555);
+            // 点选模式下、或「显示槽位锁」开着时，再描一圈更亮的红边
+            if (LockMode.isActive() || FsaConfigs.SHOW_SLOT_LOCKS.getBooleanValue()) {
+                ctx.outline(x, y, 16, 16, 0xFFFF3030);
+            }
         }
-    }
-
-    @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void fsa$drawLockedSlots(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float partialTick,
-                                     CallbackInfo ci) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!this.fsa$isSupportedScreen() || mc.player == null
-                || !FsaConfigs.ENABLE_SORTING.getBooleanValue()) {
-            return;
-        }
-
-        int bx = this.fsa$sortX();
-        int by = this.fsa$sortY();
-        boolean hovered = mouseX >= bx && mouseX < bx + 24 && mouseY >= by && mouseY < by + 18;
-        ctx.fill(bx, by, bx + 24, by + 18, hovered ? 0xFF6A6A6A : 0xFF4A4A4A);
-        ctx.fill(bx, by, bx + 24, by + 1, 0xFFAAAAAA);
-        ctx.fill(bx, by + 17, bx + 24, by + 18, 0xFF2A2A2A);
-        ctx.fill(bx + 5, by + 4, bx + 19, by + 6, 0xFFE0E0E0);
-        ctx.fill(bx + 5, by + 9, bx + 16, by + 11, 0xFFE0E0E0);
-        ctx.fill(bx + 5, by + 14, bx + 13, by + 16, 0xFFE0E0E0);
     }
 
     @Inject(method = "removed", at = @At("TAIL"))

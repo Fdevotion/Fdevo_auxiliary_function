@@ -62,13 +62,6 @@ public final class FsaClientNet {
         send(o);
     }
 
-    public static void sendSortInventory() {
-        Fsa.LOGGER.info("FSA client sends sort_inventory");
-        JsonObject o = new JsonObject();
-        o.addProperty("op", "sort_inventory");
-        send(o);
-    }
-
     public static void sendAutoWater() {
         JsonObject o = new JsonObject();
         o.addProperty("op", "auto_water");

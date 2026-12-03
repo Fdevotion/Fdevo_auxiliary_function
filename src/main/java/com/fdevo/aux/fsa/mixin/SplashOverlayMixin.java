@@ -33,10 +33,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LoadingOverlay.class)
 public abstract class SplashOverlayMixin {
 
+    /** 本帧我们自己把整屏铺满了（全景或图片都算）。原版接着画底色会糊上一层红/白，所以要把它挡掉。 */
+    private static boolean fdevo_aux$drewSplash;
+
+    /**
+     * 原版在淡入/淡出阶段会 fill 一层整屏底色（0xEF323D 等），画在我们这层之上 → 玩家看到「视频被红布盖住」。
+     * 我们铺满时直接跳过这次 fill，只保留它自己的 Mojang 图标与进度条。
+     */
+    @Redirect(method = "extractRenderState",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"))
+    private void fdevo_aux$skipVanillaBackdrop(GuiGraphicsExtractor graphics,
+                                               int x0, int y0, int x1, int y1, int color) {
+        if (fdevo_aux$drewSplash && x1 >= graphics.guiWidth() && y1 >= graphics.guiHeight()) {
+            return;
+        }
+        graphics.fill(x0, y0, x1, y1, color);
+    }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void fdevo_aux$splash(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
                                   float partialTick, CallbackInfo ci) {
+        fdevo_aux$drewSplash = false;
         FdevoConfig cfg = FdevoConfig.get();
         if (!cfg.customSplash) {
             SplashPanorama.clear();
@@ -48,6 +66,7 @@ public abstract class SplashOverlayMixin {
             SplashArt.tickPanorama();
             SplashPanorama.request(SplashArt.panoramaSpin());
             FdevoDebug.splashDraws++;
+            fdevo_aux$drewSplash = true;
             return;
         }
         SplashPanorama.clear();
@@ -55,6 +74,10 @@ public abstract class SplashOverlayMixin {
         // ---- 图片 / gif / 帧序列：读不到就什么都不画，交给原版 ----
         SplashArt.reloadIfNeeded();
         if (!SplashArt.ready()) {
+            // 还没解好（或文件读失败）：先铺一层深蓝底。
+            // 直接 return 的话这一帧是纯黑/纯红的清屏色 —— 玩家看到的就是「启动先黑一下」。
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), 0xFF0B1B2B);
+            fdevo_aux$drewSplash = true;
             return;
         }
         Identifier texture = SplashArt.currentTexture();
@@ -92,6 +115,7 @@ public abstract class SplashOverlayMixin {
         }
         // 参数顺序 (texture, x0, y0, x1, y1, u0, u1, v0, v1)：最后两个是终点坐标，不是宽高
         graphics.blit(texture, drawX, drawY, drawX + drawW, drawY + drawH, 0.0f, 1.0f, 0.0f, 1.0f);
+        fdevo_aux$drewSplash = true;
     }
 
     /**

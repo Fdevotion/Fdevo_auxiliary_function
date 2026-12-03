@@ -261,6 +261,10 @@ public final class MaLiConfigs implements IConfigHandler {
                 || !java.util.Objects.equals(cfg.splashScale, SPLASH_SCALE.getStringValue())
                 || cfg.splashLogo != SPLASH_LOGO.getBooleanValue();
         if (splashChanged && !syncing) {
+            FdevoAux.LOGGER.debug("[fdevo_aux] 启动画面配置变化：模型({},{},{},{} ,{}) 选项({},{},{},{} ,{})",
+                    cfg.customSplash, cfg.splashPath, cfg.splashFps, cfg.splashScale, cfg.splashLogo,
+                    CUSTOM_SPLASH.getBooleanValue(), effectivePath, SPLASH_FPS.getIntegerValue(),
+                    SPLASH_SCALE.getStringValue(), SPLASH_LOGO.getBooleanValue());
             cfg.customSplash = CUSTOM_SPLASH.getBooleanValue();
             cfg.splashPath = effectivePath;
             cfg.splashFps = SPLASH_FPS.getIntegerValue();
@@ -305,27 +309,75 @@ public final class MaLiConfigs implements IConfigHandler {
         com.fdevo.aux.fsa.client.FsaClientNet.sendSweeperFilter(whitelist, blacklist);
     }
 
-    /** 把 malilib 的配置对象写回 FdevoConfig（服务端逻辑读的就是它）。 */
-    public static void syncToModel() {
+    /**
+     * 把 malilib 的配置对象写回 FdevoConfig（服务端逻辑读的就是它）。
+     *
+     * @return 是否真的改了东西（界面里翻开关时这里会变 true，调用方据此落盘）
+     */
+    public static boolean syncToModel() {
         FdevoConfig cfg = FdevoConfig.get();
-        cfg.cloudOff = CLOUD_OFF.getBooleanValue();
-        cfg.fastQuit = FAST_QUIT.getBooleanValue();
-        cfg.disableLoadingLogo = DISABLE_LOADING_LOGO.getBooleanValue();
-        cfg.ignorePackCompatibility = IGNORE_PACK_COMPAT.getBooleanValue();
-        cfg.autoReplant = AUTO_REPLANT.getBooleanValue();
+        boolean changed = false;
+
+        boolean cloudOff = CLOUD_OFF.getBooleanValue();
+        if (cfg.cloudOff != cloudOff) {
+            cfg.cloudOff = cloudOff;
+            changed = true;
+        }
+        boolean fastQuit = FAST_QUIT.getBooleanValue();
+        if (cfg.fastQuit != fastQuit) {
+            cfg.fastQuit = fastQuit;
+            changed = true;
+        }
+        boolean disableLogo = DISABLE_LOADING_LOGO.getBooleanValue();
+        if (cfg.disableLoadingLogo != disableLogo) {
+            cfg.disableLoadingLogo = disableLogo;
+            changed = true;
+        }
+        boolean ignorePack = IGNORE_PACK_COMPAT.getBooleanValue();
+        if (cfg.ignorePackCompatibility != ignorePack) {
+            cfg.ignorePackCompatibility = ignorePack;
+            changed = true;
+        }
+        boolean replant = AUTO_REPLANT.getBooleanValue();
+        if (cfg.autoReplant != replant) {
+            cfg.autoReplant = replant;
+            changed = true;
+        }
 
         // 启动画面：下拉框选中了就以它为准，并写回 SPLASH_PATH（老字段，保持 json 可读）
-        cfg.customSplash = CUSTOM_SPLASH.getBooleanValue();
-        String picked = selectedSplashPath();
-        if (!picked.isEmpty()) {
-            cfg.splashPath = picked;
-            SPLASH_PATH.setStringValue(picked);
-        } else if (SPLASH_PATH.getStringValue() != null) {
-            cfg.splashPath = SPLASH_PATH.getStringValue();
+        boolean customSplash = CUSTOM_SPLASH.getBooleanValue();
+        if (cfg.customSplash != customSplash) {
+            cfg.customSplash = customSplash;
+            changed = true;
         }
-        cfg.splashFps = SPLASH_FPS.getIntegerValue();
-        cfg.splashScale = SPLASH_SCALE.getStringValue();
-        cfg.splashLogo = SPLASH_LOGO.getBooleanValue();
+        String picked = selectedSplashPath();
+        String target;
+        if (!picked.isEmpty()) {
+            target = picked;
+            SPLASH_PATH.setStringValue(picked);
+        } else {
+            target = SPLASH_PATH.getStringValue() == null ? "" : SPLASH_PATH.getStringValue();
+        }
+        if (!target.equals(cfg.splashPath)) {
+            cfg.splashPath = target;
+            changed = true;
+        }
+        int fps = SPLASH_FPS.getIntegerValue();
+        if (cfg.splashFps != fps) {
+            cfg.splashFps = fps;
+            changed = true;
+        }
+        String scale = SPLASH_SCALE.getStringValue();
+        if (!scale.equals(cfg.splashScale)) {
+            cfg.splashScale = scale;
+            changed = true;
+        }
+        boolean logo = SPLASH_LOGO.getBooleanValue();
+        if (cfg.splashLogo != logo) {
+            cfg.splashLogo = logo;
+            changed = true;
+        }
+        return changed;
     }
 
     /** 下拉框里当前选中的启动画面路径（没选就是空串）。 */

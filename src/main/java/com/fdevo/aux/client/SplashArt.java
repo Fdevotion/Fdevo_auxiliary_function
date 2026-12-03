@@ -35,6 +35,9 @@ public final class SplashArt {
     /** 允许的最大帧数（gif 超过就抽帧）。 */
     public static final int MAX_FRAMES = 30;
 
+    /** 内置视频最多多少帧：jar 里现在是 24fps × 5 秒 = 120 张，留点余量给以后换长一点的片。 */
+    public static final int VIDEO_MAX_FRAMES = 240;
+
     private static final List<Identifier> FRAME_IDS = new ArrayList<>();
     private static final List<DynamicTexture> FRAME_TEXTURES = new ArrayList<>();
 
@@ -44,6 +47,33 @@ public final class SplashArt {
     private static int frameIndex;
     private static long lastFrameAt;
     private static boolean failed;
+
+    /** 内置视频自带的帧率（manifest 里写的 10fps）；图标/帧序列模式用配置里的帧率。 */
+    private static int videoFps;
+
+    // ---------------- 内置视频的流式播放 ----------------
+    /*
+     * 原画质（1920x1080）+ 几十帧 = 每帧 8MB 贴图，全塞显存要 300MB，加载界面直接爆。
+     * 所以视频改成「显存里只留一张贴图」：后台线程按顺序解码下一帧，主线程到点就把解码好的
+     * 图换成贴图内容再 upload()，解码（几十毫秒）不在渲染线程上做。
+     */
+    private static final Identifier VIDEO_ID = Identifier.fromNamespaceAndPath(FdevoAux.MOD_ID, "splash_video");
+
+    private static DynamicTexture videoTexture;
+    private static int videoFrames;
+    private static int videoShown = -1;
+    private static long videoStartNanos;
+    private static volatile boolean videoRunning;
+    private static int videoCursor;
+    /** 播放位置（渲染线程算出来的目标帧），解码线程用来追帧，避免落后时一直播旧画面。 */
+    private static volatile int videoWanted = -1;
+    private static Thread videoWorker;
+    private static long decodeTotalNanos;
+    private static int decodeCount;
+    private static final java.util.ArrayDeque<Decoded> VIDEO_QUEUE = new java.util.ArrayDeque<>();
+
+    private record Decoded(int index, com.mojang.blaze3d.platform.NativeImage image) {
+    }
 
     /** 全景模式开始时刻（0 表示还没开始转）；转一圈 {@value #PANORAMA_TURN_SECONDS} 秒。 */
     private static long panoramaStartNanos;
@@ -70,6 +100,12 @@ public final class SplashArt {
             return;
         }
         if (configured.isEmpty()) {
+            return;
+        }
+
+        if (SplashCatalog.isVideo(configured)) {
+            // 内置视频：帧已经转好放在 jar 里，直接从资源管理器读，不碰玩家目录
+            loadBuiltinVideo();
             return;
         }
 
@@ -119,7 +155,7 @@ public final class SplashArt {
 
     /** 有没有可用的画面。 */
     public static synchronized boolean ready() {
-        return !FRAME_IDS.isEmpty();
+        return !FRAME_IDS.isEmpty() || videoTexture != null;
     }
 
     public static synchronized boolean failed() {
@@ -127,19 +163,28 @@ public final class SplashArt {
     }
 
     public static int frameCount() {
-        return FRAME_IDS.size();
+        return videoTexture != null ? videoFrames : FRAME_IDS.size();
     }
 
     public static int artWidth() {
+        if (videoTexture != null) {
+            return videoTexture.getPixels().getWidth();
+        }
         return width;
     }
 
     public static int artHeight() {
+        if (videoTexture != null) {
+            return videoTexture.getPixels().getHeight();
+        }
         return height;
     }
 
     /** 当前应该画的那一帧（没加载好时返回 null）。 */
     public static Identifier currentTexture() {
+        if (videoTexture != null) {
+            return VIDEO_ID;
+        }
         if (FRAME_IDS.isEmpty()) {
             return null;
         }
@@ -164,22 +209,66 @@ public final class SplashArt {
         return (float) ((seconds % PANORAMA_TURN_SECONDS) / PANORAMA_TURN_SECONDS * 360.0);
     }
 
-    /** 按帧率推进动画（只有超过一帧时才有意义）。 */
+    /** 按帧率推进动画（只有超过一帧时才有意义）。内置视频用 manifest 里的帧率，其余用配置的。 */
     public static synchronized void tick(int fps) {
+        if (videoTexture != null) {
+            tickVideo();
+            return;
+        }
         if (FRAME_IDS.size() <= 1) {
             return;
         }
+        int useFps = videoFps > 0 ? videoFps : fps;
         long now = System.currentTimeMillis();
-        long interval = Math.max(20L, 1000L / Math.max(1, fps));
+        long interval = Math.max(20L, 1000L / Math.max(1, useFps));
         if (lastFrameAt == 0L || now - lastFrameAt >= interval) {
             lastFrameAt = now;
             frameIndex = (frameIndex + 1) % FRAME_IDS.size();
         }
     }
 
+    /**
+     * 内置视频的推进：按真实时间算「现在该是第几帧」，把后台解好的那张换成贴图内容。
+     *
+     * <p>连续丢帧也不影响观感（加载界面本来就只看几秒），比在渲染线程解码稳妥得多。</p>
+     */
+    private static void tickVideo() {
+        if (videoFrames <= 0) {
+            return;
+        }
+        if (videoStartNanos == 0L) {
+            videoStartNanos = System.nanoTime();
+        }
+        long elapsed = System.nanoTime() - videoStartNanos;
+        int target = (int) ((elapsed / 1_000_000_000L) * Math.max(1, videoFps) % videoFrames);
+        videoWanted = target;
+        if (target == videoShown) {
+            return;
+        }
+        Decoded picked = null;
+        synchronized (VIDEO_QUEUE) {
+            // 取「不晚于目标帧」里最新的一帧：解码慢时允许丢帧，但绝不卡在某一帧不动。
+            while (!VIDEO_QUEUE.isEmpty() && VIDEO_QUEUE.peekFirst().index() <= target) {
+                Decoded next = VIDEO_QUEUE.pollFirst();
+                if (picked != null) {
+                    picked.image().close(); // 被跳过的那帧立刻释放，别攒着占内存
+                }
+                picked = next;
+            }
+        }
+        if (picked == null) {
+            // 解码还没追上，这一帧先维持上一张，不闪
+            return;
+        }
+        videoTexture.setPixels(picked.image());
+        videoTexture.upload();
+        videoShown = target;
+    }
+
     /** 释放贴图（配置改路径时调用）。清掉已加载标记，下次绘制会重新读。 */
     public static synchronized void clear() {
         Minecraft mc = Minecraft.getInstance();
+        stopVideo();
         for (Identifier id : FRAME_IDS) {
             try {
                 mc.getTextureManager().release(id);
@@ -193,7 +282,190 @@ public final class SplashArt {
         width = 0;
         height = 0;
         frameIndex = 0;
+        videoFps = 0;
         panoramaStartNanos = 0L;
+    }
+
+    private static void stopVideo() {
+        videoRunning = false;
+        Thread worker = videoWorker;
+        videoWorker = null;
+        if (worker != null) {
+            worker.interrupt();
+        }
+        synchronized (VIDEO_QUEUE) {
+            for (Decoded decoded : VIDEO_QUEUE) {
+                try {
+                    decoded.image().close();
+                } catch (Exception ignored) {
+                    // 已经关过的就不管了
+                }
+            }
+            VIDEO_QUEUE.clear();
+        }
+        if (videoTexture != null) {
+            try {
+                Minecraft.getInstance().getTextureManager().release(VIDEO_ID);
+            } catch (Exception ignored) {
+                // 资源重载后贴图管理器里已经没有它
+            }
+            videoTexture = null;
+        }
+        videoFrames = 0;
+        videoShown = -1;
+        videoStartNanos = 0L;
+        videoCursor = 0;
+        videoWanted = -1;
+    }
+
+    // ---------------- 内置视频（jar 里预转好的 jpg 帧） ----------------
+
+    private static final String VIDEO_DIR = "splash/video/";
+
+    /**
+     * 读 {@code assets/fdevo_aux/splash/video} 里的 manifest.json 与 frame_000.jpg…
+     *
+     * <p>视频是离线用 ffmpeg 从 mp4 里抽好帧再打进 jar 的（见 tools/extract_video.py），
+     * 运行期不需要任何解码库，也不占播放器的 CPU。</p>
+     */
+    private static void loadBuiltinVideo() {
+        Minecraft mc = Minecraft.getInstance();
+        int declaredFrames = SplashCatalog.VIDEO.frames();
+        int declaredWidth = SplashCatalog.VIDEO.width();
+        int declaredHeight = SplashCatalog.VIDEO.height();
+        int fps = 10;
+        try {
+            net.minecraft.server.packs.resources.Resource manifest = mc.getResourceManager()
+                    .getResource(Identifier.fromNamespaceAndPath(FdevoAux.MOD_ID, VIDEO_DIR + "manifest.json"))
+                    .orElse(null);
+            if (manifest != null) {
+                com.google.gson.JsonObject json;
+                try (InputStream in = manifest.open()) {
+                    json = com.google.gson.JsonParser.parseReader(
+                            new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                }
+                if (json.has("frames")) {
+                    declaredFrames = json.get("frames").getAsInt();
+                }
+                if (json.has("fps")) {
+                    fps = json.get("fps").getAsInt();
+                }
+                if (json.has("width")) {
+                    declaredWidth = json.get("width").getAsInt();
+                }
+                if (json.has("height")) {
+                    declaredHeight = json.get("height").getAsInt();
+                }
+            }
+        } catch (Exception e) {
+            FdevoAux.LOGGER.warn("[fdevo_aux] 读内置视频 manifest 失败，按默认值加载", e);
+        }
+        videoFps = Math.max(1, fps);
+        videoFrames = Math.max(1, Math.min(declaredFrames, VIDEO_MAX_FRAMES));
+
+        // 只占一张贴图（1080p 一帧 8MB），帧由后台线程按顺序解码
+        try {
+            videoTexture = new DynamicTexture("fdevo_aux splash video",
+                    Math.max(2, declaredWidth), Math.max(2, declaredHeight), false);
+            mc.getTextureManager().register(VIDEO_ID, videoTexture);
+        } catch (Exception e) {
+            FdevoAux.LOGGER.warn("[fdevo_aux] 内置视频贴图建立失败", e);
+            videoTexture = null;
+            failed = true;
+            return;
+        }
+        videoShown = -1;
+        videoStartNanos = 0L;
+        videoCursor = 0;
+        // 第一帧同步解好再返回：加载界面的第一次绘制就有画面，不会先黑/先红一下
+        com.mojang.blaze3d.platform.NativeImage first = decodeVideoFrame(0);
+        if (first == null) {
+            FdevoAux.LOGGER.warn("[fdevo_aux] 内置视频第一帧解不出来");
+            failed = true;
+            return;
+        }
+        videoTexture.setPixels(first);
+        videoTexture.upload();
+        videoShown = 0;
+        videoCursor = videoFrames <= 1 ? 0 : 1;
+        startVideoWorker();
+        FdevoAux.LOGGER.info("[fdevo_aux] 内置启动动画就绪（流式播放）：{} 帧，{}x{}，{}fps",
+                videoFrames, declaredWidth, declaredHeight, videoFps);
+    }
+
+    /** 后台解码线程：按顺序解帧塞进最多 3 帧的队列，主线程取用。 */
+    private static void startVideoWorker() {
+        videoRunning = true;
+        Thread worker = new Thread(() -> {
+            while (videoRunning) {
+                // 追帧：如果已经落后播放位置太多（加载卡顿时经常发生），直接跳到当前该显示的那帧，
+                // 否则会一直从很旧的位置往后解，玩家看到的就是「画面几乎不动」。
+                int want = videoWanted;
+                if (want >= 0) {
+                    int gap = (want - videoCursor + videoFrames) % videoFrames;
+                    if (gap > 2) {
+                        videoCursor = want;
+                    }
+                }
+                synchronized (VIDEO_QUEUE) {
+                    if (VIDEO_QUEUE.size() >= 3) {
+                        try {
+                            VIDEO_QUEUE.wait(20L);
+                        } catch (InterruptedException e) {
+                            return;
+                        }
+                        continue;
+                    }
+                }
+                int index = videoCursor;
+                long decodeStart = System.nanoTime();
+                com.mojang.blaze3d.platform.NativeImage image = decodeVideoFrame(index);
+                if (image == null) {
+                    try {
+                        Thread.sleep(100L);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                    continue;
+                }
+                long decodeNanos = System.nanoTime() - decodeStart;
+                decodeTotalNanos += decodeNanos;
+                if (++decodeCount == 5) {
+                    FdevoAux.LOGGER.info("[fdevo_aux] 内置视频解码耗时：平均 {}ms/帧（{}fps 需要 < {}ms）",
+                            String.format("%.1f", decodeTotalNanos / 5 / 1.0e6), videoFps,
+                            Math.max(1, 1000 / Math.max(1, videoFps)));
+                }
+                synchronized (VIDEO_QUEUE) {
+                    VIDEO_QUEUE.addLast(new Decoded(index, image));
+                }
+                videoCursor = (videoCursor + 1) % videoFrames;
+            }
+        }, "fdevo-splash-video");
+        worker.setDaemon(true);
+        worker.setPriority(Thread.NORM_PRIORITY + 1); // 加载界面就这么几秒，解码别被资源加载挤没了
+        videoWorker = worker;
+        worker.start();
+    }
+
+    /** 从 jar 里解出第 index 帧（播放线程调用，不在渲染线程上）。 */
+    private static com.mojang.blaze3d.platform.NativeImage decodeVideoFrame(int index) {
+        Identifier id = Identifier.fromNamespaceAndPath(FdevoAux.MOD_ID,
+                String.format("%s/frame_%03d.jpg", VIDEO_DIR, index));
+        try {
+            net.minecraft.server.packs.resources.Resource resource = Minecraft.getInstance()
+                    .getResourceManager().getResource(id).orElse(null);
+            if (resource == null) {
+                FdevoAux.LOGGER.warn("[fdevo_aux] 内置视频缺帧：{}", id);
+                return null;
+            }
+            try (InputStream in = resource.open()) {
+                BufferedImage image = ImageIO.read(in);
+                return image == null ? null : toNativeImage(image);
+            }
+        } catch (Exception e) {
+            FdevoAux.LOGGER.warn("[fdevo_aux] 内置视频第 {} 帧解码失败", index, e);
+            return null;
+        }
     }
 
     // ---------------- 读帧 ----------------
@@ -273,8 +545,9 @@ public final class SplashArt {
     // ---------------- 上传贴图 ----------------
 
     private static void upload(List<BufferedImage> images) {
-        // 帧越多单帧越小：避免 30 张 1024x1024 把内存顶爆
-        int limit = images.size() <= 4 ? 1024 : (images.size() <= 12 ? 768 : 512);
+        // 帧越多单帧越小：避免一堆大图把显存顶爆
+        // 30 帧 x 1024x576 x 4B ≈ 70MB，加载界面撤掉后 ClientEvents 会主动释放
+        int limit = images.size() <= 4 ? 2048 : (images.size() <= 12 ? 1536 : (images.size() <= 30 ? 1024 : 512));
         Minecraft mc = Minecraft.getInstance();
         for (int i = 0; i < images.size(); i++) {
             final int frameNumber = i;

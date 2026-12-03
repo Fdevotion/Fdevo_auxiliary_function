@@ -66,6 +66,9 @@ public final class SplashEntry implements IConfigOptionListEntry {
         if (SplashCatalog.isPanorama(this.path)) {
             return StringUtils.translate("fdevo_aux.splash.cozy");
         }
+        if (SplashCatalog.isVideo(this.path)) {
+            return StringUtils.translate("fdevo_aux.splash.video");
+        }
         StringBuilder out = new StringBuilder(this.path);
         if (this.usable) {
             out.append(" · ").append(this.width).append('x').append(this.height);
@@ -87,6 +90,11 @@ public final class SplashEntry implements IConfigOptionListEntry {
         }
         if (SplashCatalog.isPanorama(this.path)) {
             lines.add(StringUtils.translate("fdevo_aux.splash.hover.cozy"));
+            lines.add(StringUtils.translate("fdevo_aux.splash.hover.hint"));
+            return lines;
+        }
+        if (SplashCatalog.isVideo(this.path)) {
+            lines.add(StringUtils.translate("fdevo_aux.splash.hover.video"));
             lines.add(StringUtils.translate("fdevo_aux.splash.hover.hint"));
             return lines;
         }

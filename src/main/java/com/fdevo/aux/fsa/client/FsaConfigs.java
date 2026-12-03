@@ -46,12 +46,10 @@ public final class FsaConfigs implements IConfigHandler {
     public static final ConfigBooleanHotkeyed COMMAND_HINTS =
             new ConfigBooleanHotkeyed("commandHints", false, "",
                     "在指令补全列表里显示中文含义提示");
-    public static final ConfigBooleanHotkeyed ENABLE_SORTING =
-            new ConfigBooleanHotkeyed("enableSorting", false, "",
-                    "物品整理：是/否 控制开关；后面的按键在背包或箱子界面里按下就整理一次");
     public static final ConfigBooleanHotkeyed ENABLE_LOCKING =
             new ConfigBooleanHotkeyed("enableLocking", false, "",
-                    "槽位锁定：是/否 控制开关；后面的按键在背包或箱子界面里按下，立即锁定/解锁鼠标指着的槽位");
+                    "槽位锁定：是/否 控制开关；后面的按键在背包/箱子界面里按下，所有可锁槽位显示红框，"
+                            + "鼠标左键点击即可锁定/解锁，再按一次按键退出");
     public static final ConfigBooleanHotkeyed NBT_AUTOCOMPLETE =
             new ConfigBooleanHotkeyed("nbtAutocomplete", false, "",
                     "NBT 自动补全：在指令的 NBT/物品组件输入中显示标签建议");
@@ -98,7 +96,7 @@ public final class FsaConfigs implements IConfigHandler {
     /** 有开关的功能（每个元素都是一整行：开关 + 快捷键）。 */
     public static final List<IConfigBase> FUNCTIONS =
             List.of(PLAYER_HIGHLIGHT, AUTO_TOOL_SWITCH, SHOW_SLOT_LOCKS,
-                    COMMAND_HINTS, ENABLE_SORTING, ENABLE_LOCKING,
+                    COMMAND_HINTS, ENABLE_LOCKING,
                     HIGHLIGHT_FLUID_SOURCES, AUTO_LANDING_WATER, CUSTOM_CHAT_MESSAGES,
                     OBSERVER_ZONE_BOX, CHUNK_VIEW);
     /** 纯动作类热键（没有开关，只有按键）。 */
@@ -116,13 +114,13 @@ public final class FsaConfigs implements IConfigHandler {
     /** 通用快捷键页：带开关的按键。 */
     public static final List<IConfigBase> HOTKEYS =
             List.of(PLAYER_HIGHLIGHT, AUTO_TOOL_SWITCH, RAINBOW_HIGHLIGHT, SHOW_SLOT_LOCKS,
-                    COMMAND_HINTS, ENABLE_SORTING, ENABLE_LOCKING, NBT_AUTOCOMPLETE,
+                    COMMAND_HINTS, ENABLE_LOCKING, NBT_AUTOCOMPLETE,
                     HIGHLIGHT_FLUID_SOURCES, AUTO_LANDING_WATER, CUSTOM_CHAT_MESSAGES,
                     OBSERVER_ZONE_BOX, CHUNK_VIEW);
 
     public static final List<IConfigBase> ALL =
             List.of(PLAYER_HIGHLIGHT, HIGHLIGHT_COLOR, AUTO_TOOL_SWITCH, RAINBOW_HIGHLIGHT,
-                    SHOW_SLOT_LOCKS, COMMAND_HINTS, ENABLE_SORTING, ENABLE_LOCKING,
+                    SHOW_SLOT_LOCKS, COMMAND_HINTS, ENABLE_LOCKING,
                     HIGHLIGHT_FLUID_SOURCES, OBSERVER_ZONE_BOX, OBSERVER_ZONE_COLOR, OBSERVER_ZONE_WAND,
                     CHUNK_VIEW, CHUNK_VIEW_COLOR,
                     CUSTOM_CHAT_MESSAGES, JOIN_COLOR, JOIN_MESSAGE, QUIT_COLOR, QUIT_MESSAGE,
@@ -138,7 +136,6 @@ public final class FsaConfigs implements IConfigHandler {
         RAINBOW_HIGHLIGHT.setTranslatedName("彩色流动高亮");
         SHOW_SLOT_LOCKS.setTranslatedName("显示槽位锁");
         COMMAND_HINTS.setTranslatedName("指令中文提示");
-        ENABLE_SORTING.setTranslatedName("物品整理");
         ENABLE_LOCKING.setTranslatedName("槽位锁定");
         NBT_AUTOCOMPLETE.setTranslatedName("NBT 自动补全");
         HIGHLIGHT_FLUID_SOURCES.setTranslatedName("高亮流体源");
@@ -188,7 +185,6 @@ public final class FsaConfigs implements IConfigHandler {
         list.add(RAINBOW_HIGHLIGHT);
         list.add(SHOW_SLOT_LOCKS);
         list.add(COMMAND_HINTS);
-        list.add(ENABLE_SORTING);
         list.add(ENABLE_LOCKING);
         list.add(NBT_AUTOCOMPLETE);
         list.add(HIGHLIGHT_FLUID_SOURCES);
@@ -214,6 +210,9 @@ public final class FsaConfigs implements IConfigHandler {
     /** 迁移标记：第一次运行「默认关闭」版本时，把老配置里开着的功能统统关掉。 */
     private static final String OFF_MIGRATION_KEY = "fdevoDefaultsOffMigrated";
     private static boolean migrationChecked;
+
+    /** 上一次写盘时的配置快照（用来判断「值有没有真的变」，见 saveIfChanged） */
+    private static String lastSaved;
 
     private static void forcedOffOnce() {
         if (migrationChecked) {
@@ -248,6 +247,7 @@ public final class FsaConfigs implements IConfigHandler {
     public void load() {
         Path file = configFile();
         if (!Files.isRegularFile(file)) {
+            applyToggles();
             PlayerHighlight.setEnabled(PLAYER_HIGHLIGHT.getBooleanValue());
             AutoToolSwitch.setEnabled(AUTO_TOOL_SWITCH.getBooleanValue());
             return;
@@ -259,6 +259,7 @@ public final class FsaConfigs implements IConfigHandler {
                 ConfigUtils.readConfigBase(root, Fsa.MOD_ID, ALL);
                 ConfigUtils.readHotkeys(root, Fsa.MOD_ID, hotkeyEntries());
             }
+            applyToggles();
             forcedOffOnce();
         } catch (Exception ex) {
             Fsa.LOGGER.warn("Failed to load config {}", file, ex);
@@ -274,8 +275,84 @@ public final class FsaConfigs implements IConfigHandler {
             ConfigUtils.writeConfigBase(root, Fsa.MOD_ID, ALL);
             ConfigUtils.writeHotkeys(root, Fsa.MOD_ID, hotkeyEntries());
             JsonUtils.writeJsonToFile(root, configFile());
+            lastSaved = root + collectToggles().toString();
+            writeToggles();
         } catch (Exception ex) {
             Fsa.LOGGER.warn("Failed to save config {}", configFile(), ex);
+        }
+    }
+
+    /**
+     * 值变了才写盘。
+     *
+     * <p>为什么需要它：malilib 只记得住「同一个 modId 最后注册的那个 IConfigHandler」，
+     * 而 FAF 和 FSA 都叫 fdevo_aux，界面里翻开关时不会走到我们的 save()，
+     * 玩家就会遇到「开了一堆功能，重进游戏又全变回关」。这里由客户端 tick 定期比对一次。</p>
+     */
+    public void saveIfChanged() {
+        try {
+            JsonObject root = new JsonObject();
+            ConfigUtils.writeConfigBase(root, Fsa.MOD_ID, ALL);
+            ConfigUtils.writeHotkeys(root, Fsa.MOD_ID, hotkeyEntries());
+            String text = root + collectToggles().toString();
+            if (text.equals(lastSaved)) {
+                return;
+            }
+            JsonUtils.writeJsonToFile(root, configFile());
+            lastSaved = text;
+            writeToggles();
+        } catch (Exception ex) {
+            Fsa.LOGGER.warn("Failed to save config {}", configFile(), ex);
+        }
+    }
+
+    // ---------------- 开关状态的单独存档 ----------------
+    /*
+     * malilib 0.30 的 ConfigUtils.writeConfigBase 对 ConfigBooleanHotkeyed 只写 {"keys": ""}，
+     * 开关的 true/false 根本不落盘，所以「开了功能、重进游戏又变回关」。这里自己存一份。
+     */
+    private static final String TOGGLES_FILE = "fdevo_aux_toggles.json";
+
+    private static Path togglesFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve(TOGGLES_FILE);
+    }
+
+    private static JsonObject collectToggles() {
+        JsonObject json = new JsonObject();
+        for (IConfigBase base : ALL) {
+            if (base instanceof fi.dy.masa.malilib.config.IConfigBoolean bool) {
+                json.addProperty(base.getName(), bool.getBooleanValue());
+            }
+        }
+        return json;
+    }
+
+    private static void writeToggles() {
+        try {
+            JsonUtils.writeJsonToFile(collectToggles(), togglesFile());
+        } catch (Exception ex) {
+            Fsa.LOGGER.warn("[fdevo_aux] 写开关状态失败 {}", togglesFile(), ex);
+        }
+    }
+
+    private static void applyToggles() {
+        Path file = togglesFile();
+        if (!Files.isRegularFile(file)) {
+            return;
+        }
+        try {
+            JsonElement element = JsonUtils.parseJsonFile(file);
+            if (element == null || !element.isJsonObject()) {
+                return;
+            }
+            JsonObject json = element.getAsJsonObject();
+            for (IConfigBase base : ALL) {
+                if (base instanceof fi.dy.masa.malilib.config.IConfigBoolean bool && json.has(base.getName())) {
+                    bool.setBooleanValue(json.get(base.getName()).getAsBoolean());
+                }
+            }
+        } catch (Exception ex) {
+            Fsa.LOGGER.warn("[fdevo_aux] 读开关状态失败 {}", file, ex);
         }
     }
 }

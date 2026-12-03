@@ -118,6 +118,13 @@ public final class FdevoClientGameTest implements FabricClientGameTest {
             }
 
             // ---------- 0.5 启动时就已登记进 malilib 的配置切换器（不必先进过本模组的界面） ----------
+            // 后面的用例会临时给「槽位锁定」绑键并解绑；万一中途失败，下一次跑会读到上一次留下的绑定，
+            // 所以这里先把这条键位清空，保证每次都从「默认没有快捷键」开始。
+            context.runOnClient(mc -> {
+                ((fi.dy.masa.malilib.hotkeys.KeybindMulti)
+                        com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_LOCKING.getKeybind()).setValueFromString("");
+            });
+            context.waitTicks(2);
             List<String> switcherIds = context.computeOnClient(mc ->
                     Registry.CONFIG_SCREEN.getAllModsWithConfigScreens().stream().map(ModInfo::modId).toList());
             String switcherName = context.computeOnClient(mc ->
@@ -227,7 +234,7 @@ public final class FdevoClientGameTest implements FabricClientGameTest {
                 throw new AssertionError("移植过来的配置没有写进 " + com.fdevo.aux.fsa.client.FsaConfigs.configFile());
             }
 
-            // 摆一组「分类和字母序都乱」的物品，确认整理后 9..14 = 方块(字母序) → 工具 → 食物 → 其他
+            // 摆几样东西，背包截图里才有内容（整理功能已按要求删除，这里只影响观感）
             world.getServer().runOnServer(server -> {
                 net.minecraft.server.level.ServerPlayer player = world.getConnection().getServerPlayer();
                 net.minecraft.world.entity.player.Inventory inv = player.getInventory();
@@ -243,59 +250,103 @@ public final class FdevoClientGameTest implements FabricClientGameTest {
                 player.inventoryMenu.broadcastChanges();
             });
             context.waitTicks(10);
-            // 整理只在背包/箱子界面里生效：打开背包，再走和热键完全一样的那条路径
+            shot(context, "01c-inventory-before-lock");
+            // ---------- 1c. 槽位锁定：按快捷键 → 界面出现红框 → 左键点选锁定/解锁 ----------
+            int hKey = com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.h").getValue();
             context.runOnClient(mc -> {
-                com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_SORTING.setBooleanValue(true);
+                com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_LOCKING.setBooleanValue(true);
+                ((fi.dy.masa.malilib.hotkeys.KeybindMulti)
+                        com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_LOCKING.getKeybind()).setValueFromString("H");
                 mc.setScreenAndShow(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             });
-            context.waitTicks(10);
-            boolean sortRequested = context.computeOnClient(mc -> com.fdevo.aux.fsa.client.MalilibInit.performSort());
-            LOG.info("[fdevo_aux-test] 背包界面里按整理 = {}", sortRequested);
-            if (!sortRequested) {
-                throw new AssertionError("在背包界面里按整理没有发出请求");
+            context.waitTicks(8);
+            String bound = context.computeOnClient(mc -> String.valueOf(
+                    com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_LOCKING.getKeybind().getKeys()));
+            LOG.info("[fdevo_aux-test] 槽位锁定绑定的键 = {}（H 的键码 {}）", bound, hKey);
+            boolean keyHandled = context.computeOnClient(mc -> com.fdevo.aux.fsa.client.MalilibInit.handleScreenKey(
+                    new net.minecraft.client.input.KeyEvent(hKey, 0, 0)));
+            boolean lockModeOn = context.computeOnClient(mc -> com.fdevo.aux.fsa.client.LockMode.isActive());
+            LOG.info("[fdevo_aux-test] 按下绑定的 H 键：被处理 = {}，点选模式 = {}", keyHandled, lockModeOn);
+            if (!keyHandled || !lockModeOn) {
+                throw new AssertionError("按下绑定的键没有进入点选模式");
             }
-            context.waitTicks(20);
-            String sortedOrder = context.computeOnClient(mc -> {
-                net.minecraft.world.entity.player.Inventory inv = mc.player.getInventory();
-                StringBuilder sb = new StringBuilder();
-                for (int i = 9; i <= 14; i++) {
-                    net.minecraft.world.item.ItemStack stack = inv.getItem(i);
-                    sb.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()))
-                            .append(' ');
-                }
-                return sb.toString().trim();
-            });
-            LOG.info("[fdevo_aux-test] 整理后 9..14 = {}", sortedOrder);
-            if (!"minecraft:dirt minecraft:stone minecraft:torch minecraft:diamond_sword minecraft:apple minecraft:stick"
-                    .equals(sortedOrder)) {
-                throw new AssertionError("整理结果不对：" + sortedOrder);
-            }
-            shot(context, "01c-after-sort");
+            context.waitTicks(4);
+            shot(context, "01d-lock-mode-on");
 
-            // 槽位锁定：按热键切换 9 号格，服务端要真的记下来，再按一次要解开
-            boolean lockedNow = context.computeOnClient(mc -> com.fdevo.aux.fsa.client.MalilibInit.toggleLockAt(9));
+            // 用真正的鼠标点击走一遍：坐标由界面左上角 + 槽位位置算出来
+            boolean clicked = context.computeOnClient(mc -> {
+                net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen =
+                        (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
+                net.minecraft.world.inventory.Slot target = null;
+                for (net.minecraft.world.inventory.Slot slot : screen.getMenu().slots) {
+                    if (slot.container == mc.player.getInventory() && slot.getContainerSlot() == 9) {
+                        target = slot;
+                        break;
+                    }
+                }
+                if (target == null) {
+                    throw new AssertionError("找不到 9 号物品栏槽位");
+                }
+                com.fdevo.aux.fsa.client.ContainerScreenAccess access =
+                        (com.fdevo.aux.fsa.client.ContainerScreenAccess) screen;
+                double x = access.fsa$guiLeft() + target.x + 8;
+                double y = access.fsa$guiTop() + target.y + 8;
+                return screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y,
+                        new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+            });
             context.waitTicks(20);
+            boolean clientLocked = context.computeOnClient(
+                    mc -> com.fdevo.aux.fsa.client.LockedSlotsClient.isLocked(9));
             java.util.concurrent.atomic.AtomicBoolean serverLocked = new java.util.concurrent.atomic.AtomicBoolean();
             world.getServer().runOnServer(server -> serverLocked.set(
                     com.fdevo.aux.fsa.LockedSlots.isLocked(world.getConnection().getServerPlayer(), 9)));
-            LOG.info("[fdevo_aux-test] 锁定 9 号格：客户端返回 {}，服务端记录 {}", lockedNow, serverLocked.get());
-            if (!serverLocked.get()) {
-                throw new AssertionError("锁定 9 号格后服务端没有记录");
+            LOG.info("[fdevo_aux-test] 点选模式左键点 9 号格：被处理 = {}，客户端 {}，服务端 {}",
+                    clicked, clientLocked, serverLocked.get());
+            if (!clicked || !clientLocked || !serverLocked.get()) {
+                throw new AssertionError("点选模式下左键点击没有锁住 9 号格");
             }
-            context.computeOnClient(mc -> com.fdevo.aux.fsa.client.MalilibInit.toggleLockAt(9));
+            shot(context, "01e-slot-locked");
+
+            // 再点一次：同一个槽位解锁
+            context.computeOnClient(mc -> {
+                net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen =
+                        (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
+                for (net.minecraft.world.inventory.Slot slot : screen.getMenu().slots) {
+                    if (slot.container == mc.player.getInventory() && slot.getContainerSlot() == 9) {
+                        com.fdevo.aux.fsa.client.ContainerScreenAccess access =
+                                (com.fdevo.aux.fsa.client.ContainerScreenAccess) screen;
+                        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(
+                                access.fsa$guiLeft() + slot.x + 8, access.fsa$guiTop() + slot.y + 8,
+                                new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+                        return true;
+                    }
+                }
+                return false;
+            });
             context.waitTicks(20);
             java.util.concurrent.atomic.AtomicBoolean serverUnlocked = new java.util.concurrent.atomic.AtomicBoolean();
             world.getServer().runOnServer(server -> serverUnlocked.set(
                     !com.fdevo.aux.fsa.LockedSlots.isLocked(world.getConnection().getServerPlayer(), 9)));
+            LOG.info("[fdevo_aux-test] 再点一次已解锁 9 号格 = {}", serverUnlocked.get());
             if (!serverUnlocked.get()) {
-                throw new AssertionError("再按一次没有解锁 9 号格");
+                throw new AssertionError("再点一次没有解锁 9 号格");
             }
-            LOG.info("[fdevo_aux-test] 再按一次已解锁 9 号格 = {}", serverUnlocked.get());
+
+            // 再按一次快捷键退出点选模式（防抖 150ms，等过去）
+            context.waitTicks(8);
+            boolean keyHandledAgain = context.computeOnClient(mc -> com.fdevo.aux.fsa.client.MalilibInit.handleScreenKey(
+                    new net.minecraft.client.input.KeyEvent(hKey, 0, 0)));
+            boolean lockModeOff = context.computeOnClient(mc -> !com.fdevo.aux.fsa.client.LockMode.isActive());
+            LOG.info("[fdevo_aux-test] 再按一次 H：被处理 = {}，已退出点选模式 = {}", keyHandledAgain, lockModeOff);
+            if (!keyHandledAgain || !lockModeOff) {
+                throw new AssertionError("再按一次绑定的键没有退出点选模式");
+            }
             context.runOnClient(mc -> {
+                ((fi.dy.masa.malilib.hotkeys.KeybindMulti)
+                        com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_LOCKING.getKeybind()).setValueFromString("");
+                com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_LOCKING.setBooleanValue(false);
                 // 收回背包界面，把配置界面放回来：后面的用例默认它开着
                 mc.setScreenAndShow(new FdevoConfigScreen(null));
-                com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_SORTING.setBooleanValue(false);
-                com.fdevo.aux.fsa.client.FsaConfigs.ENABLE_LOCKING.setBooleanValue(false);
             });
             context.waitTicks(10);
 
@@ -443,6 +494,50 @@ public final class FdevoClientGameTest implements FabricClientGameTest {
             }
             shot(context, "06b-click-toggle");
             context.runOnClient(mc -> MaLiConfigs.AUTO_REPLANT.setBooleanValue(true));
+            context.waitTicks(4);
+
+            // ---------- 2b2. 配置改动要当场落盘：重开游戏不该回到默认值 ----------
+            context.runOnClient(mc -> {
+                FsaConfigs.ENABLE_LOCKING.setBooleanValue(true);
+                FsaConfigs.SHOW_SLOT_LOCKS.setBooleanValue(true);
+                FsaConfigs.COMMAND_HINTS.setBooleanValue(true);
+            });
+            // GameTest 里没有 1 秒一跳的存档检查节奏那么稳定，直接催一次写盘再读回
+            context.runOnClient(mc -> FsaConfigs.INSTANCE.saveIfChanged());
+            context.waitTicks(4);
+            Path fsaFile = FabricLoader.getInstance().getConfigDir().resolve("fdevo_aux_toggles.json");
+            String fsaSaved;
+            try {
+                fsaSaved = Files.exists(fsaFile) ? Files.readString(fsaFile) : "";
+            } catch (java.io.IOException e) {
+                throw new AssertionError("读 fdevo_aux_toggles.json 失败", e);
+            }
+            boolean lockedOnDisk = fsaSaved.contains("\"enableLocking\":true") || fsaSaved.contains("\"enableLocking\": true");
+            LOG.info("[fdevo_aux-test] 槽位锁定落盘后文件里有 enableLocking=true：{}（{}）", lockedOnDisk, fsaSaved);
+            if (!lockedOnDisk) {
+                throw new AssertionError("翻开关后没有写进 fdevo_aux_toggles.json：" + fsaSaved);
+            }
+            // 模拟「重启游戏」：内存里先改回 false，再从文件重新载入，值应该回来
+            context.runOnClient(mc -> {
+                FsaConfigs.ENABLE_LOCKING.setBooleanValue(false);
+                FsaConfigs.SHOW_SLOT_LOCKS.setBooleanValue(false);
+                FsaConfigs.COMMAND_HINTS.setBooleanValue(false);
+                FsaConfigs.INSTANCE.load();
+            });
+            context.waitTicks(4);
+            boolean lockAfterReload = context.computeOnClient(mc -> FsaConfigs.ENABLE_LOCKING.getBooleanValue());
+            boolean slotLocksAfterReload = context.computeOnClient(mc -> FsaConfigs.SHOW_SLOT_LOCKS.getBooleanValue());
+            LOG.info("[fdevo_aux-test] 重新载入配置后：槽位锁定={} 显示槽位锁={}", lockAfterReload, slotLocksAfterReload);
+            if (!lockAfterReload || !slotLocksAfterReload) {
+                throw new AssertionError("重新载入后配置丢回默认值（槽位锁定=" + lockAfterReload + "）");
+            }
+            // 还原，免得影响后面的用例
+            context.runOnClient(mc -> {
+                FsaConfigs.ENABLE_LOCKING.setBooleanValue(false);
+                FsaConfigs.SHOW_SLOT_LOCKS.setBooleanValue(false);
+                FsaConfigs.COMMAND_HINTS.setBooleanValue(true);
+                FsaConfigs.INSTANCE.saveIfChanged();
+            });
             context.waitTicks(4);
 
             // ---------- 2c. 优化：关闭云层（真鼠标点开关，验证原版云设置被改并还原） ----------
@@ -796,6 +891,9 @@ LOG.info("[fdevo_aux-test] 10d 当前界面 = {}", String.valueOf(info));
             // ---------- 10e. 自定义启动画面（图片）----------
             context.runOnClient(mc -> {
                 com.fdevo.aux.config.MaLiConfigs.CUSTOM_SPLASH.setBooleanValue(true);
+                // 下拉框优先于手写路径：先清空，否则会盖回上次选的内置视频
+                com.fdevo.aux.config.MaLiConfigs.SPLASH_FILE
+                        .setOptionListValue(com.fdevo.aux.config.SplashEntry.NONE);
                 com.fdevo.aux.config.MaLiConfigs.SPLASH_PATH.setStringValue("splash/test.png");
                 com.fdevo.aux.config.MaLiConfigs.SPLASH_FPS.setIntegerValue(20);
                 com.fdevo.aux.config.FdevoConfig cfg = com.fdevo.aux.config.FdevoConfig.get();
@@ -988,6 +1086,33 @@ LOG.info("[fdevo_aux-test] 10d 当前界面 = {}", String.valueOf(info));
             if (spinLater <= Float.parseFloat(pano[5])) {
                 throw new AssertionError("全景没在转：" + pano[5] + "° → " + spinLater + "°");
             }
+            context.runOnClient(mc -> {
+                com.fdevo.aux.config.MaLiConfigs.SPLASH_FILE.setOptionListValue(com.fdevo.aux.config.SplashEntry.NONE);
+                com.fdevo.aux.config.MaLiConfigs.syncToModel();
+            });
+            context.waitTicks(2);
+
+            // ---------- 10i2. 内置启动动画（视频）：从 jar 里读 30 张预转好的 jpg ----------
+            context.runOnClient(mc -> {
+                com.fdevo.aux.config.SplashCatalog.rescan();
+                com.fdevo.aux.config.MaLiConfigs.SPLASH_FILE.setOptionListValue(
+                        com.fdevo.aux.config.SplashCatalog.byPath(com.fdevo.aux.config.SplashCatalog.BUILTIN_VIDEO));
+                com.fdevo.aux.config.MaLiConfigs.syncToModel();
+            });
+            context.waitTicks(8);
+            String videoInfo = context.computeOnClient(mc -> {
+                com.fdevo.aux.client.SplashArt.reloadIfNeeded();
+                return com.fdevo.aux.client.SplashArt.frameCount() + "|"
+                        + com.fdevo.aux.client.SplashArt.artWidth() + "x"
+                        + com.fdevo.aux.client.SplashArt.artHeight() + "|"
+                        + com.fdevo.aux.config.FdevoConfig.get().splashPath;
+            });
+            LOG.info("[fdevo_aux-test] 内置视频：帧/尺寸/路径 = {}", videoInfo);
+            if (!videoInfo.startsWith("136|1280x720|builtin:video")) {
+                throw new AssertionError("内置视频没有读出 30 帧 1024x576：" + videoInfo);
+            }
+            context.waitTicks(4);
+            shot(context, "10i-builtin-video");
             context.runOnClient(mc -> {
                 com.fdevo.aux.config.MaLiConfigs.SPLASH_FILE.setOptionListValue(com.fdevo.aux.config.SplashEntry.NONE);
                 com.fdevo.aux.config.MaLiConfigs.syncToModel();

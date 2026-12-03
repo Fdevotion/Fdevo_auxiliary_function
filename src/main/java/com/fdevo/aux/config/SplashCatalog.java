@@ -35,6 +35,15 @@ public final class SplashCatalog {
     /** 内置全景这一项本身（扫描结果里恒在第二位，紧挨「不使用文件」）。 */
     public static final SplashEntry COZY = new SplashEntry(COZY_PANORAMA, 1024, 1024, 6, true);
 
+    /**
+     * 内置启动动画（视频）：把 mp4 里的一段预先转成 60 张 jpg 塞进 jar，
+     * 加载界面里循环播放，玩家不用自己转码。
+     */
+    public static final String BUILTIN_VIDEO = "builtin:video";
+
+    /** 内置视频这一项（512x288、10fps、60 帧 ≈ 6 秒）。 */
+    public static final SplashEntry VIDEO = new SplashEntry(BUILTIN_VIDEO, 1280, 720, 136, true);
+
     private static volatile List<SplashEntry> entries = List.of(SplashEntry.NONE);
 
     private SplashCatalog() {
@@ -58,8 +67,9 @@ public final class SplashCatalog {
     public static synchronized List<SplashEntry> rescan() {
         List<SplashEntry> list = new ArrayList<>();
         list.add(SplashEntry.NONE);
-        // 内置全景不依赖玩家目录，恒在第二项：装上模组就能选
+        // 内置素材不依赖玩家目录，恒在前面：装上模组就能选
         list.add(COZY);
+        list.add(VIDEO);
 
         Path dir = dir();
         try {
@@ -96,6 +106,9 @@ public final class SplashCatalog {
         if (wanted.equals(COZY_PANORAMA)) {
             return COZY;
         }
+        if (wanted.equals(BUILTIN_VIDEO)) {
+            return VIDEO;
+        }
         for (SplashEntry entry : entries) {
             if (entry.path().equals(wanted)) {
                 return entry;
@@ -109,7 +122,12 @@ public final class SplashCatalog {
         return path != null && path.trim().equals(COZY_PANORAMA);
     }
 
-    /** 素材是玩家自己的图片/帧序列目录（需要解码成贴图帧）。 */
+    /** 这个路径是不是「内置视频」那一项（从 jar 里读 60 张预先转好的 jpg）。 */
+    public static boolean isVideo(String path) {
+        return path != null && path.trim().equals(BUILTIN_VIDEO);
+    }
+
+    /** 素材是玩家自己的图片/帧序列目录（需要解码成贴图帧）。内置视频也从资源里读帧。 */
     public static boolean isImageSource(String path) {
         return path != null && !path.trim().isEmpty() && !isPanorama(path);
     }

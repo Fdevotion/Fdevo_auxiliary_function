@@ -10,7 +10,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * 唯一的网络包：内容是一个 JSON 信封。
- * C2S: {"op":"request"} / {"op":"sort_inventory"} / {"op":"lock_slot",...} / {"op":"auto_water"} / {"op":"chat_config",...}
+ * C2S: {"op":"request"} / {"op":"lock_slot",...} / {"op":"auto_water"} / {"op":"chat_config",...}
  * S2C: {"op":"sync","lockedSlots":[...],"message":"..."}
  */
 public record FsaNet(String json) implements CustomPacketPayload {
