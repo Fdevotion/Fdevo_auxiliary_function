@@ -75,8 +75,6 @@
   "fdevo_aux.splash.hover.cozy": "内置素材：CozyUI 的雪山全景（6 张立方体贴图，打包在模组里，不用自己放图）。加载时镜头会绕雪山缓慢环视一圈（100 秒一圈）。",
   "fdevo_aux.config.splash_fps": "启动画面帧率",
   "fdevo_aux.config.splash_fps.comment": "目录模式（帧序列）每秒播放多少帧，1~60。",
-  "fdevo_aux.hint.locking_off": "槽位锁定现在是关的：先到配置里把「槽位锁定」打开",
-  "fdevo_aux.hint.need_container": "请先打开背包或箱子，再按这个键",
   "fdevo_aux.hint.lock_mode_on": "点选模式：点击要锁定/解锁的槽位",
   "fdevo_aux.hint.lock_mode_off": "已退出锁定点选模式",
   "fdevo_aux.message.slot_locked": "已锁定第 %s 格",

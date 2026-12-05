@@ -540,6 +540,33 @@ public final class FdevoClientGameTest implements FabricClientGameTest {
             });
             context.waitTicks(4);
 
+            // ---------- 2b3. 清空按键绑定也要落盘：用户把「槽位锁定」的键删掉后，重开游戏不能自己长回来 ----------
+            context.runOnClient(mc -> {
+                FsaConfigs.ENABLE_LOCKING.setBooleanValue(true);
+                FsaConfigs.ENABLE_LOCKING.getKeybind().setValueFromString("H");
+                FsaConfigs.INSTANCE.saveIfChanged();
+            });
+            context.waitTicks(4);
+            context.runOnClient(mc -> {
+                FsaConfigs.ENABLE_LOCKING.getKeybind().setValueFromString("");
+                FsaConfigs.INSTANCE.saveIfChanged();
+            });
+            context.waitTicks(4);
+            context.runOnClient(mc -> FsaConfigs.INSTANCE.load());
+            context.waitTicks(4);
+            int keysAfterClear = context.computeOnClient(mc -> FsaConfigs.ENABLE_LOCKING.getKeybind().getKeys().size());
+            LOG.info("[fdevo_aux-test] 清空绑定并重载后，槽位锁定按键数 = {}", keysAfterClear);
+            if (keysAfterClear != 0) {
+                throw new AssertionError("清空快捷键后重新载入又长回来了：" + keysAfterClear);
+            }
+            // 还原
+            context.runOnClient(mc -> {
+                FsaConfigs.ENABLE_LOCKING.setBooleanValue(false);
+                FsaConfigs.ENABLE_LOCKING.getKeybind().setValueFromString("");
+                FsaConfigs.INSTANCE.saveIfChanged();
+            });
+            context.waitTicks(4);
+
             // ---------- 2c. 优化：关闭云层（真鼠标点开关，验证原版云设置被改并还原） ----------
             context.runOnClient(mc -> mc.options.cloudStatus().set(CloudStatus.FANCY));
             context.waitTicks(2);

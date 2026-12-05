@@ -165,11 +165,17 @@ public final class MalilibInit implements IInitializationHandler {
             return false;
         }
         if (!FsaConfigs.ENABLE_LOCKING.getBooleanValue()) {
-            hint("fdevo_aux.hint.locking_off");
+            if (Fsa.LOGGER.isDebugEnabled()) {
+                Fsa.LOGGER.debug("FSA lock press ignored: feature disabled");
+            }
             return false;
         }
         if (!isInventoryOrChest(mc)) {
-            hint("fdevo_aux.hint.need_container");
+            // 这里刻意不弹动作栏提示：在野外/合成台按到绑定键是很常见的手滑，
+            // 每次都糊一句「请先打开背包或箱子」会显得很吵。真要排查就看 debug 日志。
+            if (Fsa.LOGGER.isDebugEnabled()) {
+                Fsa.LOGGER.debug("FSA lock press ignored: not in inventory/chest screen");
+            }
             return false;
         }
         LockMode.toggle();
